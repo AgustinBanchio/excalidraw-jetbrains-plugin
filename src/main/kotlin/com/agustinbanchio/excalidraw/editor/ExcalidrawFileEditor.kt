@@ -49,6 +49,8 @@ import org.cef.handler.CefDownloadHandlerAdapter
 import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefRequestHandlerAdapter
+import org.cef.handler.CefResourceRequestHandler
+import org.cef.misc.BoolRef
 import org.cef.network.CefRequest
 import java.awt.BorderLayout
 import java.awt.Component
@@ -123,6 +125,7 @@ class ExcalidrawFileEditor(
     private val browseLibraryQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val openExternalLinkQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val scrollAppliedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val frontendResourceHandler = ExcalidrawResourceRequestHandler()
     private val sceneUpdateAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     private var disposed = false
     private var frontendReady = false
@@ -548,7 +551,7 @@ class ExcalidrawFileEditor(
         browser.jbCefClient.addLoadHandler(
             object : CefLoadHandlerAdapter() {
                 override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
-                    if (!frame.isMain || !ExcalidrawResourceSchemeHandlerFactory.isTrustedFrontendUrl(frame.url)) return
+                    if (!frame.isMain || !ExcalidrawResourceRequestHandler.isTrustedFrontendUrl(frame.url)) return
                     injectBridge()
                 }
             },
@@ -565,7 +568,22 @@ class ExcalidrawFileEditor(
                     isRedirect: Boolean,
                 ): Boolean =
                     browser == this@ExcalidrawFileEditor.browser.cefBrowser &&
-                        !ExcalidrawResourceSchemeHandlerFactory.isTrustedFrontendUrl(request.url)
+                        !ExcalidrawResourceRequestHandler.isTrustedFrontendUrl(request.url)
+
+                override fun getResourceRequestHandler(
+                    browser: CefBrowser,
+                    frame: CefFrame,
+                    request: CefRequest,
+                    isNavigation: Boolean,
+                    isDownload: Boolean,
+                    requestInitiator: String?,
+                    disableDefaultHandling: BoolRef,
+                ): CefResourceRequestHandler? =
+                    if (ExcalidrawResourceRequestHandler.isTrustedFrontendUrl(request.url)) {
+                        frontendResourceHandler
+                    } else {
+                        null
+                    }
             },
             browser.cefBrowser,
         )
@@ -712,14 +730,14 @@ class ExcalidrawFileEditor(
     }
 
     private fun loadFrontend() {
-        if (!ExcalidrawResourceSchemeHandlerFactory.register()) {
+        if (!ExcalidrawResourceRequestHandler.isFrontendBundled()) {
             browser.loadHTML(
                 "<html><body><h3>Excalidraw frontend was not bundled.</h3><p>Run ./gradlew buildFrontend and restart runIde.</p></body></html>",
             )
             return
         }
 
-        browser.loadURL(ExcalidrawResourceSchemeHandlerFactory.INDEX_URL)
+        browser.loadURL(ExcalidrawResourceRequestHandler.INDEX_URL)
     }
 
     private fun injectBridge() {
@@ -899,7 +917,7 @@ class ExcalidrawFileEditor(
     }
 
     private fun openLibraryBrowser(url: String) {
-        if (!ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryBrowserUrl(url)) {
+        if (!ExcalidrawResourceRequestHandler.isAllowedLibraryBrowserUrl(url)) {
             thisLogger().warn("Blocked untrusted Excalidraw library browser URL: $url")
             return
         }
@@ -914,7 +932,7 @@ class ExcalidrawFileEditor(
     }
 
     private fun importLibraryFromReturnUrl(url: String) {
-        if (!ExcalidrawResourceSchemeHandlerFactory.isTrustedLibraryReturnUrl(url)) {
+        if (!ExcalidrawResourceRequestHandler.isTrustedLibraryReturnUrl(url)) {
             thisLogger().warn("Blocked untrusted Excalidraw library return URL: $url")
             return
         }
@@ -944,7 +962,7 @@ class ExcalidrawFileEditor(
     }
 
     private fun isTrustedFrontend(): Boolean =
-        ExcalidrawResourceSchemeHandlerFactory.isTrustedFrontendUrl(browser.cefBrowser.url)
+        ExcalidrawResourceRequestHandler.isTrustedFrontendUrl(browser.cefBrowser.url)
 
     private fun allowedExternalUri(url: String): URI? = try {
         val uri = URI(url)
@@ -1130,11 +1148,11 @@ class ExcalidrawFileEditor(
                             return false
                         }
 
-                        if (ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryBrowserUrl(url)) {
+                        if (ExcalidrawResourceRequestHandler.isAllowedLibraryBrowserUrl(url)) {
                             return false
                         }
 
-                        if (!ExcalidrawResourceSchemeHandlerFactory.isTrustedLibraryReturnUrl(url)) {
+                        if (!ExcalidrawResourceRequestHandler.isTrustedLibraryReturnUrl(url)) {
                             invokeInDialog {
                                 showBlockedMessage("Blocked navigation outside the Excalidraw library browser.")
                             }
@@ -1161,7 +1179,7 @@ class ExcalidrawFileEditor(
             libraryBrowser.jbCefClient.addLoadHandler(
                 object : CefLoadHandlerAdapter() {
                     override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
-                        if (frame.isMain && ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryBrowserUrl(frame.url)) {
+                        if (frame.isMain && ExcalidrawResourceRequestHandler.isAllowedLibraryBrowserUrl(frame.url)) {
                             injectLibraryBrowserPatch(cefBrowser, frame.url)
                         }
                     }
@@ -1177,7 +1195,7 @@ class ExcalidrawFileEditor(
                         suggestedName: String,
                         callback: CefBeforeDownloadCallback,
                     ): Boolean {
-                        if (!ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryDownloadUrl(downloadItem.url)) {
+                        if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(downloadItem.url)) {
                             blockedDownloadIds.add(downloadItem.id)
                             invokeInDialog {
                                 showBlockedMessage("Blocked a download outside the Excalidraw library catalog.")
@@ -1421,7 +1439,7 @@ class ExcalidrawFileEditor(
         }
 
         private fun requestLibraryDownload(url: String) {
-            if (!ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryDownloadUrl(url)) {
+            if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(url)) {
                 showBlockedMessage("Blocked a non-library download.")
                 return
             }
@@ -1525,7 +1543,7 @@ class ExcalidrawFileEditor(
             var uri = initialUri
 
             repeat(MAX_LIBRARY_REDIRECTS + 1) { redirectCount ->
-                if (!ExcalidrawResourceSchemeHandlerFactory.isAllowedLibraryDownloadUrl(uri.toString())) {
+                if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(uri.toString())) {
                     throw IOException("Blocked untrusted library download URL")
                 }
 

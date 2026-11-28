@@ -1,13 +1,11 @@
 package com.agustinbanchio.excalidraw.editor
 
-import org.cef.CefApp
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.callback.CefCallback
-import org.cef.callback.CefSchemeHandlerFactory
 import org.cef.handler.CefResourceHandler
+import org.cef.handler.CefResourceRequestHandlerAdapter
 import org.cef.misc.IntRef
-import org.cef.misc.StringRef
 import org.cef.network.CefRequest
 import org.cef.network.CefResponse
 import java.io.BufferedInputStream
@@ -17,7 +15,6 @@ import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.net.URI
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal object CefResourceRequestContract {
     fun processRequest(continueRequest: () -> Unit): Boolean {
@@ -31,10 +28,20 @@ internal object CefResourceRequestContract {
     }
 }
 
-class ExcalidrawResourceSchemeHandlerFactory : CefSchemeHandlerFactory {
-    override fun create(browser: CefBrowser, frame: CefFrame, schemeName: String, request: CefRequest): CefResourceHandler {
+/**
+ * ExcalidrawResourceRequestHandler serves the bundled frontend for the editor browser.
+ *
+ * It is attached to a single browser through its request handler rather than registered as a
+ * global CefApp scheme handler factory. In Remote Development the browser runs on the client and
+ * forwards resource requests to the backend's per-browser request handlers, but never consults
+ * CefApp scheme handler factories.
+ */
+class ExcalidrawResourceRequestHandler : CefResourceRequestHandlerAdapter() {
+    override fun getResourceHandler(browser: CefBrowser?, frame: CefFrame?, request: CefRequest): CefResourceHandler? {
+        if (!isTrustedFrontendUrl(request.url)) return null
+
         val uri = URI(request.url)
-        val stream = if (isTrustedFrontendUrl(request.url)) openResource(uri.path) else null
+        val stream = openResource(uri.path)
 
         val handler = ResourceHandlerInvocationHandler(uri.path, stream)
         return Proxy.newProxyInstance(
@@ -143,24 +150,8 @@ class ExcalidrawResourceSchemeHandlerFactory : CefSchemeHandlerFactory {
         private const val ORIGIN = "https://$DOMAIN"
         const val INDEX_URL = "$ORIGIN/index.html"
 
-        private val registered = AtomicBoolean(false)
-
-        fun register(): Boolean {
-            val hasIndex = ExcalidrawResourceSchemeHandlerFactory::class.java
-                .getResource("/excalidraw-web/index.html") != null
-
-            if (!hasIndex) return false
-
-            if (registered.compareAndSet(false, true)) {
-                CefApp.getInstance().registerSchemeHandlerFactory(
-                    "https",
-                    DOMAIN,
-                    ExcalidrawResourceSchemeHandlerFactory(),
-                )
-            }
-
-            return true
-        }
+        fun isFrontendBundled(): Boolean =
+            ExcalidrawResourceRequestHandler::class.java.getResource("/excalidraw-web/index.html") != null
 
         fun isTrustedFrontendUrl(url: String?): Boolean {
             if (url == null) return false
@@ -216,7 +207,7 @@ class ExcalidrawResourceSchemeHandlerFactory : CefSchemeHandlerFactory {
                 return null
             }
 
-            return ExcalidrawResourceSchemeHandlerFactory::class.java
+            return ExcalidrawResourceRequestHandler::class.java
                 .getResourceAsStream("/excalidraw-web$normalizedPath")
                 ?.let(::BufferedInputStream)
         }
