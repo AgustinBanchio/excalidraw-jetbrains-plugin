@@ -146,7 +146,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 | `dayjs@1.11.23` | MIT | [N48](#n48) | https://github.com/iamkun/dayjs |
 | `delaunator@5.1.0` | ISC | [N49](#n49) | https://github.com/mapbox/delaunator |
 | `detect-node-es@1.1.0` | MIT | [N50](#n50) | https://github.com/thekashey/detect-node |
-| `dompurify@3.4.17` | (MPL-2.0 OR Apache-2.0) | [N51](#n51) | https://github.com/cure53/DOMPurify |
+| `dompurify@3.4.18` | (MPL-2.0 OR Apache-2.0) | [N51](#n51) | https://github.com/cure53/DOMPurify |
 | `es-toolkit@1.53.1` | MIT | [N52](#n52) | https://github.com/toss/es-toolkit |
 | `es6-promise-pool@2.5.0` | MIT | [N53](#n53) | timdp/es6-promise-pool |
 | `fastdom@1.0.12` | MIT | [N54](#n54) | https://github.com/wilsonpage/fastdom |

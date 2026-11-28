@@ -62,8 +62,9 @@ dependencies {
             "webstorm" -> webstorm(platformVersion)
             else -> error("Unsupported platformProduct: ${platformProduct.get()}")
         }
-        // JCEF becomes a separately bundled module in 2026.2.
-        if (platformVersion.get().startsWith("2026.2")) {
+        // JCEF is a separately bundled module from 2026.2 onwards.
+        val (platformYear, platformRelease) = platformVersion.get().split('.').take(2).map { it.toIntOrNull() ?: 0 }
+        if (platformYear > 2026 || (platformYear == 2026 && platformRelease >= 2)) {
             bundledModule("intellij.platform.ui.jcef")
         }
         pluginVerifier()
