@@ -743,6 +743,7 @@ class ExcalidrawFileEditor(
     private fun injectBridge() {
         val script = """
             window.intellijExcalidraw = {
+              nativeMagnificationEnabled: ${nativeMagnificationViewport != null},
               ready: function(payload) { ${readyQuery.inject("payload")} },
               beginSceneTransfer: function(payload) { ${beginSceneTransferQuery.inject("payload")} },
               appendSceneTransferChunk: function(payload) { ${appendSceneTransferChunkQuery.inject("payload")} },

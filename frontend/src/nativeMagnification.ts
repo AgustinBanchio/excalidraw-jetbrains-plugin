@@ -18,6 +18,78 @@ export type NativeMagnificationUpdate = {
   scrollY: number;
 };
 
+const MAGNIFICATION_FRAME_INTERVAL_MS = 24;
+const ZOOM_CACHE_IDLE_MS = 1000;
+
+export class ZoomCache {
+  private active = false;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(private readonly restore: () => void) {}
+
+  hold() {
+    this.cancelRestore();
+    this.active = true;
+  }
+
+  restoreOnIdle() {
+    this.cancelRestore();
+    if (!this.active) return;
+
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.active = false;
+      this.restore();
+    }, ZOOM_CACHE_IDLE_MS);
+  }
+
+  cancelRestore() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  discard() {
+    this.cancelRestore();
+    this.active = false;
+  }
+}
+
+export class NativeMagnificationFrames {
+  private frame: number | null = null;
+  private pendingScale: number | null = null;
+  private lastFrame = -Infinity;
+
+  constructor(private readonly draw: (scale: number) => void) {}
+
+  queue(scale: number) {
+    if (!Number.isFinite(scale) || scale <= 0) return;
+    this.pendingScale = scale;
+    this.frame ??= requestAnimationFrame(this.render);
+  }
+
+  cancel(): number | null {
+    if (this.frame !== null) cancelAnimationFrame(this.frame);
+    this.frame = null;
+    const scale = this.pendingScale;
+    this.pendingScale = null;
+    return scale;
+  }
+
+  private readonly render = (time: number) => {
+    if (time - this.lastFrame < MAGNIFICATION_FRAME_INTERVAL_MS) {
+      this.frame = requestAnimationFrame(this.render);
+      return;
+    }
+
+    this.frame = null;
+    const scale = this.pendingScale;
+    this.pendingScale = null;
+    if (scale === null) return;
+    this.lastFrame = time;
+    this.draw(scale);
+  };
+}
+
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 30;
 
