@@ -93,7 +93,7 @@ npm run test:images
 
 ## Current Stack
 
-- Kotlin `2.4.21`, compiled with JetBrains Runtime 25 (with JCEF) to Java 21 bytecode.
+- Kotlin `2.5.0`, compiled with JetBrains Runtime 25 (with JCEF) to Java 21 bytecode.
 - Gradle `9.8.2`.
 - IntelliJ Platform Gradle Plugin `2.19.0`.
 - IntelliJ IDEA `2026.2.4` as the default development platform.
@@ -143,7 +143,7 @@ instead of allowing external font fetches.
 
 - JDK 25 to run Gradle. Compilation uses JetBrains Runtime 25 with JCEF;
   Gradle downloads this toolchain automatically if it is not installed.
-- Node.js `22.12+` (22.x), `24.x`, or `26+`; CI uses `24.22.2` from `.node-version`.
+- Node.js `22.12+` (22.x), `24.x`, or `26+`; CI uses `24.24.0` from `.node-version`.
 - npm.
 - The Gradle wrapper included in this repository.
 

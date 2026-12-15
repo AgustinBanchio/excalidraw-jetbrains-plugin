@@ -24,34 +24,32 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 | `@floating-ui/react-dom@2.1.9` | MIT | [N8](#n8) | https://github.com/floating-ui/floating-ui |
 | `@floating-ui/utils@0.2.12` | MIT | [N8](#n8) | https://github.com/floating-ui/floating-ui |
 | `@iconify/types@2.0.0` | MIT | [N9](#n9) | https://github.com/iconify/iconify |
-| `@iconify/utils@3.1.7` | MIT | [N10](#n10) | https://github.com/iconify/iconify |
+| `@iconify/utils@3.1.8` | MIT | [N10](#n10) | https://github.com/iconify/iconify |
 | `@mermaid-js/parser@1.2.1` | MIT | [N11](#n11) | https://github.com/mermaid-js/mermaid |
-| `@radix-ui/primitive@1.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-arrow@1.1.17` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-collection@1.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-compose-refs@1.1.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-context@1.3.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-direction@1.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-dismissable-layer@1.2.1` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-focus-guards@1.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-focus-scope@1.3.1` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-id@1.1.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-popover@1.3.1` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-popper@1.4.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-portal@1.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-presence@1.1.11` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-primitive@2.2.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-roving-focus@1.2.1` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-slot@1.5.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-tabs@1.2.1` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-callback-ref@1.1.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-controllable-state@1.3.0` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-effect-event@0.0.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-is-hydrated@0.1.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-layout-effect@1.1.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-rect@1.1.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/react-use-size@1.1.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
-| `@radix-ui/rect@1.1.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-arrow@1.1.20` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-collection@1.2.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-compose-refs@1.1.7` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-context@1.3.2` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-direction@1.2.2` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-dismissable-layer@1.2.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-focus-guards@1.2.2` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-focus-scope@1.3.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-id@1.1.6` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-popover@1.3.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-popper@1.4.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-portal@1.2.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-presence@1.1.13` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-primitive@2.2.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-roving-focus@1.2.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-slot@1.5.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-tabs@1.2.4` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-callback-ref@1.1.7` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-controllable-state@1.3.3` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-effect-event@0.0.7` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-is-hydrated@0.1.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-layout-effect@1.1.6` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/react-use-size@1.1.7` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
+| `@radix-ui/utils@0.0.5` | MIT | [N12](#n12) | https://github.com/radix-ui/primitives |
 | `@types/d3-array@3.2.2` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-axis@3.0.6` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-brush@3.0.6` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
@@ -75,7 +73,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 | `@types/d3-random@3.0.4` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-scale-chromatic@3.1.0` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-scale@4.0.9` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
-| `@types/d3-selection@3.0.12` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| `@types/d3-selection@3.0.14` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-shape@3.2.0` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-time-format@4.0.3` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/d3-time@3.0.4` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
@@ -85,153 +83,152 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 | `@types/d3@7.4.3` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/geojson@7946.0.16` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/react-dom@19.3.0` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
-| `@types/react@19.3.0` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| `@types/react@19.3.3` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@types/trusted-types@2.0.7` | MIT | [N13](#n13) | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `@upsetjs/venn.js@2.0.0` | MIT | [N14](#n14) | https://github.com/upsetjs/venn.js |
 | `anymatch@3.1.3` | ISC | [N15](#n15) | https://github.com/micromatch/anymatch |
-| `aria-hidden@1.2.6` | MIT | [N16](#n16) | https://github.com/theKashey/aria-hidden |
-| `binary-extensions@2.3.0` | MIT | [N17](#n17) | sindresorhus/binary-extensions |
-| `braces@3.0.3` | MIT | [N18](#n18) | micromatch/braces |
+| `binary-extensions@2.3.0` | MIT | [N16](#n16) | sindresorhus/binary-extensions |
+| `braces@3.0.3` | MIT | [N17](#n17) | micromatch/braces |
 | `browser-fs-access@0.29.1` | Apache-2.0 | [N3](#n3) | https://github.com/GoogleChromeLabs/browser-fs-access |
-| `canvas-roundrect-polyfill@0.0.1` | MIT | [N19](#n19) | https://github.com/Kaiido/roundRect |
-| `chokidar@3.6.0` | MIT | [N20](#n20) | https://github.com/paulmillr/chokidar |
-| `clsx@1.1.1` | MIT | [N21](#n21) | lukeed/clsx |
-| `commander@15.0.0` | MIT | [N22](#n22) | https://github.com/tj/commander.js |
-| `commander@7.2.0` | MIT | [N22](#n22) | https://github.com/tj/commander.js |
-| `cose-base@1.0.3` | MIT | [N23](#n23) | https://github.com/iVis-at-Bilkent/cose-base |
-| `cose-base@2.2.0` | MIT | [N23](#n23) | https://github.com/iVis-at-Bilkent/cose-base |
-| `crc-32@0.3.0` | Apache-2.0 | [N24](#n24) | https://github.com/SheetJS/js-crc32 |
-| `cross-env@7.0.3` | MIT | [N25](#n25) | https://github.com/kentcdodds/cross-env |
-| `cross-spawn@7.0.6` | MIT | [N26](#n26) | git@github.com:moxystudio/node-cross-spawn |
-| `csstype@3.2.3` | MIT | [N27](#n27) | https://github.com/frenic/csstype |
-| `cytoscape-cose-bilkent@4.1.0` | MIT | [N28](#n28) | https://github.com/cytoscape/cytoscape.js-cose-bilkent |
-| `cytoscape-fcose@2.2.0` | MIT | [N29](#n29) | https://github.com/iVis-at-Bilkent/cytoscape.js-fcose |
-| `cytoscape@3.34.4` | MIT | [N30](#n30) | https://github.com/cytoscape/cytoscape.js |
-| `d3-array@2.12.1` | BSD-3-Clause | [N31](#n31) | https://github.com/d3/d3-array |
-| `d3-array@3.2.4` | ISC | [N32](#n32) | https://github.com/d3/d3-array |
-| `d3-axis@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-axis |
-| `d3-brush@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-brush |
-| `d3-chord@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-chord |
-| `d3-color@3.1.0` | ISC | [N34](#n34) | https://github.com/d3/d3-color |
-| `d3-contour@4.0.2` | ISC | [N35](#n35) | https://github.com/d3/d3-contour |
-| `d3-delaunay@6.0.4` | ISC | [N36](#n36) | https://github.com/d3/d3-delaunay |
-| `d3-dispatch@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-dispatch |
-| `d3-drag@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-drag |
-| `d3-dsv@3.0.1` | ISC | [N37](#n37) | https://github.com/d3/d3-dsv |
-| `d3-ease@3.0.1` | BSD-3-Clause | [N38](#n38) | https://github.com/d3/d3-ease |
-| `d3-fetch@3.0.1` | ISC | [N39](#n39) | https://github.com/d3/d3-fetch |
-| `d3-force@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-force |
-| `d3-format@3.1.2` | ISC | [N40](#n40) | https://github.com/d3/d3-format |
-| `d3-geo@3.1.1` | ISC | [N41](#n41) | https://github.com/d3/d3-geo |
-| `d3-hierarchy@3.1.2` | ISC | [N33](#n33) | https://github.com/d3/d3-hierarchy |
-| `d3-interpolate@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-interpolate |
-| `d3-path@1.0.9` | BSD-3-Clause | [N42](#n42) | https://github.com/d3/d3-path |
-| `d3-path@3.1.0` | ISC | [N43](#n43) | https://github.com/d3/d3-path |
-| `d3-polygon@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-polygon |
-| `d3-quadtree@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-quadtree |
-| `d3-random@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-random |
-| `d3-sankey@0.12.3` | BSD-3-Clause | [N44](#n44) | https://github.com/d3/d3-sankey |
-| `d3-scale-chromatic@3.1.0` | ISC | [N45](#n45) | https://github.com/d3/d3-scale-chromatic |
-| `d3-scale@4.0.2` | ISC | [N33](#n33) | https://github.com/d3/d3-scale |
-| `d3-selection@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-selection |
-| `d3-shape@1.3.7` | BSD-3-Clause | [N46](#n46) | https://github.com/d3/d3-shape |
-| `d3-shape@3.2.0` | ISC | [N34](#n34) | https://github.com/d3/d3-shape |
-| `d3-time-format@4.1.0` | ISC | [N33](#n33) | https://github.com/d3/d3-time-format |
-| `d3-time@3.1.0` | ISC | [N34](#n34) | https://github.com/d3/d3-time |
-| `d3-timer@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-timer |
-| `d3-transition@3.0.1` | ISC | [N33](#n33) | https://github.com/d3/d3-transition |
-| `d3-zoom@3.0.0` | ISC | [N33](#n33) | https://github.com/d3/d3-zoom |
-| `d3@7.9.0` | ISC | [N32](#n32) | https://github.com/d3/d3 |
-| `dagre-d3-es@7.0.14` | MIT | [N47](#n47) | https://github.com/tbo47/dagre-es |
-| `dayjs@1.11.23` | MIT | [N48](#n48) | https://github.com/iamkun/dayjs |
-| `delaunator@5.1.0` | ISC | [N49](#n49) | https://github.com/mapbox/delaunator |
-| `detect-node-es@1.1.0` | MIT | [N50](#n50) | https://github.com/thekashey/detect-node |
-| `dompurify@3.4.18` | (MPL-2.0 OR Apache-2.0) | [N51](#n51) | https://github.com/cure53/DOMPurify |
-| `es-toolkit@1.53.1` | MIT | [N52](#n52) | https://github.com/toss/es-toolkit |
-| `es6-promise-pool@2.5.0` | MIT | [N53](#n53) | timdp/es6-promise-pool |
-| `fastdom@1.0.12` | MIT | [N54](#n54) | https://github.com/wilsonpage/fastdom |
-| `fill-range@7.1.1` | MIT | [N18](#n18) | jonschlinkert/fill-range |
-| `fractional-indexing@3.2.0` | CC0-1.0 | [N55](#n55) | https://github.com/rocicorp/fractional-indexing |
-| `fsevents@2.3.3` | MIT | [N56](#n56) | https://www.npmjs.com/package/fsevents/v/2.3.3 |
-| `fuzzy@0.1.3` | MIT | [N57](#n57) | https://github.com/mattyork/fuzzy |
-| `get-nonce@1.0.1` | MIT | [N58](#n58) | git@github.com:theKashey/get-nonce |
-| `glob-parent@5.1.2` | ISC | [N59](#n59) | gulpjs/glob-parent |
-| `glur@1.1.2` | MIT | [N60](#n60) | nodeca/glur |
-| `hachure-fill@0.5.2` | MIT | [N61](#n61) | https://github.com/pshihn/hachure-fill |
-| `iconv-lite@0.6.3` | MIT | [N62](#n62) | https://github.com/ashtuchkin/iconv-lite |
-| `image-blob-reduce@3.0.1` | MIT | [N63](#n63) | nodeca/image-blob-reduce |
-| `immutable@4.3.9` | MIT | [N64](#n64) | https://github.com/immutable-js/immutable-js |
-| `import-meta-resolve@4.2.0` | MIT | [N65](#n65) | wooorm/import-meta-resolve |
-| `inherits@2.0.4` | ISC | [N66](#n66) | https://github.com/isaacs/inherits |
-| `internmap@1.0.1` | ISC | [N67](#n67) | https://github.com/mbostock/internmap |
-| `internmap@2.0.3` | ISC | [N67](#n67) | https://github.com/mbostock/internmap |
-| `is-binary-path@2.1.0` | MIT | [N68](#n68) | sindresorhus/is-binary-path |
-| `is-extglob@2.1.1` | MIT | [N69](#n69) | jonschlinkert/is-extglob |
-| `is-glob@4.0.3` | MIT | [N70](#n70) | micromatch/is-glob |
-| `is-number@7.0.0` | MIT | [N18](#n18) | jonschlinkert/is-number |
-| `isexe@2.0.0` | ISC | [N71](#n71) | https://github.com/isaacs/isexe |
-| `jotai-scope@0.7.2` | MIT | [N72](#n72) | https://github.com/jotaijs/jotai-scope |
-| `jotai@2.11.0` | MIT | [N73](#n73) | https://github.com/pmndrs/jotai |
-| `katex@0.19.1` | MIT | [N74](#n74) | https://github.com/KaTeX/KaTeX |
-| `khroma@2.1.0` | MIT | [N75](#n75) | github:fabiospampinato/khroma |
-| `layout-base@1.0.2` | MIT | [N76](#n76) | https://github.com/iVis-at-Bilkent/layout-base |
-| `layout-base@2.0.1` | MIT | [N76](#n76) | https://github.com/iVis-at-Bilkent/layout-base |
-| `lodash-es@4.18.1` | MIT | [N77](#n77) | lodash/lodash |
-| `lodash.debounce@4.0.8` | MIT | [N78](#n78) | lodash/lodash |
-| `lodash.throttle@4.1.1` | MIT | [N78](#n78) | lodash/lodash |
-| `marked@16.4.2` | MIT | [N79](#n79) | https://github.com/markedjs/marked |
-| `mermaid@11.17.2` | MIT | [N80](#n80) | https://github.com/mermaid-js/mermaid |
-| `multimath@2.0.0` | MIT | [N81](#n81) | nodeca/multimath |
-| `nanoid@3.3.20` | MIT | [N82](#n82) | ai/nanoid |
-| `nanoid@5.1.16` | MIT | [N83](#n83) | ai/nanoid |
-| `normalize-path@3.0.0` | MIT | [N84](#n84) | jonschlinkert/normalize-path |
-| `object-assign@4.1.1` | MIT | [N85](#n85) | sindresorhus/object-assign |
-| `open-color@1.9.1` | MIT | [N86](#n86) | https://github.com/yeun/open-color |
-| `package-manager-detector@1.9.0` | MIT | [N87](#n87) | https://github.com/antfu-collective/package-manager-detector |
-| `pako@2.0.3` | (MIT AND Zlib) | [N88](#n88) | nodeca/pako |
-| `path-data-parser@0.1.0` | MIT | [N89](#n89) | https://github.com/pshihn/path-data-parser |
-| `path-key@3.1.1` | MIT | [N90](#n90) | sindresorhus/path-key |
-| `perfect-freehand@1.2.0` | MIT | [N91](#n91) | https://github.com/steveruizok/perfect-freehand |
-| `pica@7.1.1` | MIT | [N92](#n92) | nodeca/pica |
-| `picomatch@2.3.2` | MIT | [N93](#n93) | micromatch/picomatch |
-| `png-chunk-text@1.0.0` | MIT | [N94](#n94) | https://github.com/hughsk/png-chunk-text |
-| `png-chunks-encode@1.0.0` | MIT | [N94](#n94) | https://github.com/hughsk/png-chunks-encode |
-| `png-chunks-extract@1.0.0` | MIT | [N94](#n94) | https://github.com/hughsk/png-chunks-extract |
-| `points-on-curve@0.2.0` | MIT | [N89](#n89) | https://github.com/pshihn/bezier-points |
-| `points-on-curve@1.0.1` | MIT | [N89](#n89) | https://github.com/pshihn/bezier-points |
-| `points-on-path@0.2.1` | MIT | [N95](#n95) | https://github.com/pshihn/points-on-path |
-| `pwacompat@2.0.17` | Apache-2.0 | [N96](#n96) | https://github.com/GoogleChrome/pwacompat |
-| `react-dom@19.3.1` | MIT | [N97](#n97) | https://github.com/react/react |
-| `react-remove-scroll-bar@2.3.8` | MIT | [N16](#n16) | https://github.com/theKashey/react-remove-scroll-bar |
-| `react-remove-scroll@2.7.2` | MIT | [N16](#n16) | https://github.com/theKashey/react-remove-scroll |
-| `react-style-singleton@2.2.3` | MIT | [N16](#n16) | https://github.com/theKashey/react-style-singleton |
-| `react@19.3.1` | MIT | [N97](#n97) | https://github.com/react/react |
-| `readdirp@3.6.0` | MIT | [N98](#n98) | https://github.com/paulmillr/readdirp |
-| `robust-predicates@3.0.3` | Unlicense | [N99](#n99) | https://github.com/mourner/robust-predicates |
-| `roughjs@4.6.4` | MIT | [N100](#n100) | https://github.com/pshihn/rough |
-| `roughjs@4.6.6` | MIT | [N100](#n100) | https://github.com/pshihn/rough |
-| `rw@1.3.3` | BSD-3-Clause | [N101](#n101) | http://github.com/mbostock/rw |
-| `safer-buffer@2.1.2` | MIT | [N102](#n102) | https://github.com/ChALkeR/safer-buffer |
-| `sass@1.51.0` | MIT | [N103](#n103) | https://github.com/sass/dart-sass |
-| `scheduler@0.28.0` | MIT | [N97](#n97) | https://github.com/react/react |
-| `shebang-command@2.0.0` | MIT | [N104](#n104) | kevva/shebang-command |
-| `shebang-regex@3.0.0` | MIT | [N90](#n90) | sindresorhus/shebang-regex |
-| `sliced@1.0.1` | MIT | [N105](#n105) | https://github.com/aheckmann/sliced |
-| `source-map-js@1.2.2` | BSD-3-Clause | [N106](#n106) | 7rulnik/source-map-js |
-| `strictdom@1.0.1` | MIT | [N107](#n107) | https://github.com/wilsonpage/strictdom |
-| `stylis@4.4.0` | MIT | [N108](#n108) | https://github.com/thysultan/stylis.js |
-| `tinyexec@1.3.1` | MIT | [N109](#n109) | https://github.com/tinylibs/tinyexec |
-| `to-regex-range@5.0.1` | MIT | [N110](#n110) | micromatch/to-regex-range |
-| `ts-dedent@2.3.0` | MIT | [N111](#n111) | https://github.com/tamino-martinius/node-ts-dedent |
-| `tslib@2.9.1` | 0BSD | [N112](#n112) | https://github.com/Microsoft/tslib |
-| `tunnel-rat@0.1.2` | MIT | [N113](#n113) | https://github.com/pmndrs/tunnel-rat |
-| `use-callback-ref@1.3.3` | MIT | [N16](#n16) | https://github.com/theKashey/use-callback-ref/ |
-| `use-sidecar@1.1.3` | MIT | [N16](#n16) | https://github.com/theKashey/use-sidecar |
-| `use-sync-external-store@1.7.0` | MIT | [N97](#n97) | https://github.com/react/react |
-| `uuid@14.0.3` | MIT | [N114](#n114) | https://github.com/uuidjs/uuid |
-| `webworkify@1.5.0` | MIT | [N115](#n115) | https://github.com/substack/webworkify |
-| `which@2.0.2` | ISC | [N71](#n71) | https://github.com/isaacs/node-which |
-| `zustand@4.5.7` | MIT | [N116](#n116) | https://github.com/pmndrs/zustand |
+| `canvas-roundrect-polyfill@0.0.1` | MIT | [N18](#n18) | https://github.com/Kaiido/roundRect |
+| `chokidar@3.6.0` | MIT | [N19](#n19) | https://github.com/paulmillr/chokidar |
+| `clsx@1.1.1` | MIT | [N20](#n20) | lukeed/clsx |
+| `commander@15.1.0` | MIT | [N21](#n21) | https://github.com/tj/commander.js |
+| `commander@7.2.0` | MIT | [N21](#n21) | https://github.com/tj/commander.js |
+| `cose-base@1.0.3` | MIT | [N22](#n22) | https://github.com/iVis-at-Bilkent/cose-base |
+| `cose-base@2.2.0` | MIT | [N22](#n22) | https://github.com/iVis-at-Bilkent/cose-base |
+| `crc-32@0.3.0` | Apache-2.0 | [N23](#n23) | https://github.com/SheetJS/js-crc32 |
+| `cross-env@7.0.3` | MIT | [N24](#n24) | https://github.com/kentcdodds/cross-env |
+| `cross-spawn@7.1.2` | MIT | [N25](#n25) | git@github.com:moxystudio/node-cross-spawn |
+| `csstype@3.2.4` | MIT | [N26](#n26) | https://github.com/frenic/csstype |
+| `cytoscape-cose-bilkent@4.1.0` | MIT | [N27](#n27) | https://github.com/cytoscape/cytoscape.js-cose-bilkent |
+| `cytoscape-fcose@2.2.0` | MIT | [N28](#n28) | https://github.com/iVis-at-Bilkent/cytoscape.js-fcose |
+| `cytoscape@3.35.0` | MIT | [N29](#n29) | https://github.com/cytoscape/cytoscape.js |
+| `d3-array@2.12.1` | BSD-3-Clause | [N30](#n30) | https://github.com/d3/d3-array |
+| `d3-array@3.2.5` | ISC | [N31](#n31) | https://github.com/d3/d3-array |
+| `d3-axis@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-axis |
+| `d3-brush@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-brush |
+| `d3-chord@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-chord |
+| `d3-color@3.1.1` | ISC | [N31](#n31) | https://github.com/d3/d3-color |
+| `d3-contour@4.0.3` | ISC | [N32](#n32) | https://github.com/d3/d3-contour |
+| `d3-delaunay@6.0.6` | ISC | [N33](#n33) | https://github.com/d3/d3-delaunay |
+| `d3-dispatch@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-dispatch |
+| `d3-drag@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-drag |
+| `d3-dsv@3.0.2` | ISC | [N34](#n34) | https://github.com/d3/d3-dsv |
+| `d3-ease@3.0.2` | BSD-3-Clause | [N35](#n35) | https://github.com/d3/d3-ease |
+| `d3-fetch@3.0.2` | ISC | [N36](#n36) | https://github.com/d3/d3-fetch |
+| `d3-force@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-force |
+| `d3-format@3.1.3` | ISC | [N31](#n31) | https://github.com/d3/d3-format |
+| `d3-geo@3.1.2` | ISC | [N37](#n37) | https://github.com/d3/d3-geo |
+| `d3-hierarchy@3.1.3` | ISC | [N31](#n31) | https://github.com/d3/d3-hierarchy |
+| `d3-interpolate@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-interpolate |
+| `d3-path@1.0.9` | BSD-3-Clause | [N38](#n38) | https://github.com/d3/d3-path |
+| `d3-path@3.1.1` | ISC | [N39](#n39) | https://github.com/d3/d3-path |
+| `d3-polygon@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-polygon |
+| `d3-quadtree@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-quadtree |
+| `d3-random@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-random |
+| `d3-sankey@0.12.3` | BSD-3-Clause | [N40](#n40) | https://github.com/d3/d3-sankey |
+| `d3-scale-chromatic@3.1.1` | ISC | [N41](#n41) | https://github.com/d3/d3-scale-chromatic |
+| `d3-scale@4.0.3` | ISC | [N31](#n31) | https://github.com/d3/d3-scale |
+| `d3-selection@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-selection |
+| `d3-shape@1.3.7` | BSD-3-Clause | [N42](#n42) | https://github.com/d3/d3-shape |
+| `d3-shape@3.2.1` | ISC | [N31](#n31) | https://github.com/d3/d3-shape |
+| `d3-time-format@4.1.1` | ISC | [N31](#n31) | https://github.com/d3/d3-time-format |
+| `d3-time@3.1.1` | ISC | [N31](#n31) | https://github.com/d3/d3-time |
+| `d3-timer@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-timer |
+| `d3-transition@3.0.2` | ISC | [N31](#n31) | https://github.com/d3/d3-transition |
+| `d3-zoom@3.0.1` | ISC | [N31](#n31) | https://github.com/d3/d3-zoom |
+| `d3@7.9.2` | ISC | [N31](#n31) | https://github.com/d3/d3 |
+| `dagre-d3-es@7.0.14` | MIT | [N43](#n43) | https://github.com/tbo47/dagre-es |
+| `dayjs@1.11.23` | MIT | [N44](#n44) | https://github.com/iamkun/dayjs |
+| `delaunator@5.1.0` | ISC | [N45](#n45) | https://github.com/mapbox/delaunator |
+| `detect-node-es@1.1.0` | MIT | [N46](#n46) | https://github.com/thekashey/detect-node |
+| `dompurify@3.5.1` | (MPL-2.0 OR Apache-2.0) | [N47](#n47) | https://github.com/cure53/DOMPurify |
+| `es-toolkit@1.53.2` | MIT | [N48](#n48) | https://github.com/toss/es-toolkit |
+| `es6-promise-pool@2.5.0` | MIT | [N49](#n49) | timdp/es6-promise-pool |
+| `fastdom@1.0.12` | MIT | [N50](#n50) | https://github.com/wilsonpage/fastdom |
+| `fill-range@7.1.1` | MIT | [N17](#n17) | jonschlinkert/fill-range |
+| `fractional-indexing@3.2.0` | CC0-1.0 | [N51](#n51) | https://github.com/rocicorp/fractional-indexing |
+| `fsevents@2.3.3` | MIT | [N52](#n52) | https://www.npmjs.com/package/fsevents/v/2.3.3 |
+| `fuzzy@0.1.3` | MIT | [N53](#n53) | https://github.com/mattyork/fuzzy |
+| `get-nonce@1.0.1` | MIT | [N54](#n54) | git@github.com:theKashey/get-nonce |
+| `glob-parent@5.1.2` | ISC | [N55](#n55) | gulpjs/glob-parent |
+| `glur@1.1.2` | MIT | [N56](#n56) | nodeca/glur |
+| `hachure-fill@0.5.2` | MIT | [N57](#n57) | https://github.com/pshihn/hachure-fill |
+| `iconv-lite@0.6.3` | MIT | [N58](#n58) | https://github.com/ashtuchkin/iconv-lite |
+| `image-blob-reduce@3.0.1` | MIT | [N59](#n59) | nodeca/image-blob-reduce |
+| `immutable@4.3.9` | MIT | [N60](#n60) | https://github.com/immutable-js/immutable-js |
+| `import-meta-resolve@4.2.0` | MIT | [N61](#n61) | wooorm/import-meta-resolve |
+| `inherits@2.0.4` | ISC | [N62](#n62) | https://github.com/isaacs/inherits |
+| `internmap@1.0.1` | ISC | [N63](#n63) | https://github.com/mbostock/internmap |
+| `internmap@2.0.3` | ISC | [N63](#n63) | https://github.com/mbostock/internmap |
+| `is-binary-path@2.1.0` | MIT | [N64](#n64) | sindresorhus/is-binary-path |
+| `is-extglob@2.1.1` | MIT | [N65](#n65) | jonschlinkert/is-extglob |
+| `is-glob@4.0.3` | MIT | [N66](#n66) | micromatch/is-glob |
+| `is-number@7.0.0` | MIT | [N17](#n17) | jonschlinkert/is-number |
+| `isexe@2.0.0` | ISC | [N67](#n67) | https://github.com/isaacs/isexe |
+| `jotai-scope@0.7.2` | MIT | [N68](#n68) | https://github.com/jotaijs/jotai-scope |
+| `jotai@2.11.0` | MIT | [N69](#n69) | https://github.com/pmndrs/jotai |
+| `katex@0.19.1` | MIT | [N70](#n70) | https://github.com/KaTeX/KaTeX |
+| `khroma@2.1.0` | MIT | [N71](#n71) | github:fabiospampinato/khroma |
+| `layout-base@1.0.2` | MIT | [N72](#n72) | https://github.com/iVis-at-Bilkent/layout-base |
+| `layout-base@2.0.1` | MIT | [N72](#n72) | https://github.com/iVis-at-Bilkent/layout-base |
+| `lodash-es@4.18.1` | MIT | [N73](#n73) | lodash/lodash |
+| `lodash.debounce@4.0.8` | MIT | [N74](#n74) | lodash/lodash |
+| `lodash.throttle@4.1.1` | MIT | [N74](#n74) | lodash/lodash |
+| `marked@16.4.2` | MIT | [N75](#n75) | https://github.com/markedjs/marked |
+| `mermaid@11.17.2` | MIT | [N76](#n76) | https://github.com/mermaid-js/mermaid |
+| `multimath@2.0.0` | MIT | [N77](#n77) | nodeca/multimath |
+| `nanoid@3.3.20` | MIT | [N78](#n78) | ai/nanoid |
+| `nanoid@5.1.16` | MIT | [N79](#n79) | ai/nanoid |
+| `normalize-path@3.0.0` | MIT | [N80](#n80) | jonschlinkert/normalize-path |
+| `object-assign@4.1.1` | MIT | [N81](#n81) | sindresorhus/object-assign |
+| `open-color@1.9.1` | MIT | [N82](#n82) | https://github.com/yeun/open-color |
+| `package-manager-detector@1.10.0` | MIT | [N83](#n83) | https://github.com/made-in-common/package-manager-detector |
+| `pako@2.0.3` | (MIT AND Zlib) | [N84](#n84) | nodeca/pako |
+| `path-data-parser@0.1.0` | MIT | [N85](#n85) | https://github.com/pshihn/path-data-parser |
+| `path-key@3.1.1` | MIT | [N86](#n86) | sindresorhus/path-key |
+| `perfect-freehand@1.2.0` | MIT | [N87](#n87) | https://github.com/steveruizok/perfect-freehand |
+| `pica@7.1.1` | MIT | [N88](#n88) | nodeca/pica |
+| `picomatch@2.3.2` | MIT | [N89](#n89) | micromatch/picomatch |
+| `png-chunk-text@1.0.0` | MIT | [N90](#n90) | https://github.com/hughsk/png-chunk-text |
+| `png-chunks-encode@1.0.0` | MIT | [N90](#n90) | https://github.com/hughsk/png-chunks-encode |
+| `png-chunks-extract@1.0.0` | MIT | [N90](#n90) | https://github.com/hughsk/png-chunks-extract |
+| `points-on-curve@0.2.0` | MIT | [N85](#n85) | https://github.com/pshihn/bezier-points |
+| `points-on-curve@1.0.1` | MIT | [N85](#n85) | https://github.com/pshihn/bezier-points |
+| `points-on-path@0.2.1` | MIT | [N91](#n91) | https://github.com/pshihn/points-on-path |
+| `pwacompat@2.0.17` | Apache-2.0 | [N92](#n92) | https://github.com/GoogleChrome/pwacompat |
+| `react-dom@19.3.1` | MIT | [N93](#n93) | https://github.com/react/react |
+| `react-remove-scroll-bar@2.3.8` | MIT | [N94](#n94) | https://github.com/theKashey/react-remove-scroll-bar |
+| `react-remove-scroll@2.7.2` | MIT | [N94](#n94) | https://github.com/theKashey/react-remove-scroll |
+| `react-style-singleton@2.2.3` | MIT | [N94](#n94) | https://github.com/theKashey/react-style-singleton |
+| `react@19.3.1` | MIT | [N93](#n93) | https://github.com/react/react |
+| `readdirp@3.6.0` | MIT | [N95](#n95) | https://github.com/paulmillr/readdirp |
+| `robust-predicates@3.0.3` | Unlicense | [N96](#n96) | https://github.com/mourner/robust-predicates |
+| `roughjs@4.6.4` | MIT | [N97](#n97) | https://github.com/pshihn/rough |
+| `roughjs@4.6.6` | MIT | [N97](#n97) | https://github.com/pshihn/rough |
+| `rw@1.3.3` | BSD-3-Clause | [N98](#n98) | http://github.com/mbostock/rw |
+| `safer-buffer@2.1.2` | MIT | [N99](#n99) | https://github.com/ChALkeR/safer-buffer |
+| `sass@1.51.0` | MIT | [N100](#n100) | https://github.com/sass/dart-sass |
+| `scheduler@0.28.0` | MIT | [N93](#n93) | https://github.com/react/react |
+| `shebang-command@2.0.0` | MIT | [N101](#n101) | kevva/shebang-command |
+| `shebang-regex@3.0.0` | MIT | [N86](#n86) | sindresorhus/shebang-regex |
+| `sliced@1.0.1` | MIT | [N102](#n102) | https://github.com/aheckmann/sliced |
+| `source-map-js@1.3.0` | BSD-3-Clause | [N103](#n103) | 7rulnik/source-map-js |
+| `strictdom@1.0.1` | MIT | [N104](#n104) | https://github.com/wilsonpage/strictdom |
+| `stylis@4.4.0` | MIT | [N105](#n105) | https://github.com/thysultan/stylis.js |
+| `tinyexec@1.5.1` | MIT | [N106](#n106) | https://github.com/tinylibs/tinyexec |
+| `to-regex-range@5.0.1` | MIT | [N107](#n107) | micromatch/to-regex-range |
+| `ts-dedent@2.3.0` | MIT | [N108](#n108) | https://github.com/tamino-martinius/node-ts-dedent |
+| `tslib@2.9.1` | 0BSD | [N109](#n109) | https://github.com/Microsoft/tslib |
+| `tunnel-rat@0.1.2` | MIT | [N110](#n110) | https://github.com/pmndrs/tunnel-rat |
+| `use-callback-ref@1.3.3` | MIT | [N94](#n94) | https://github.com/theKashey/use-callback-ref/ |
+| `use-sidecar@1.1.3` | MIT | [N94](#n94) | https://github.com/theKashey/use-sidecar |
+| `use-sync-external-store@1.7.0` | MIT | [N93](#n93) | https://github.com/react/react |
+| `uuid@14.0.3` | MIT | [N111](#n111) | https://github.com/uuidjs/uuid |
+| `webworkify@1.5.0` | MIT | [N112](#n112) | https://github.com/substack/webworkify |
+| `which@2.0.2` | ISC | [N67](#n67) | https://github.com/isaacs/node-which |
+| `zustand@4.5.7` | MIT | [N113](#n113) | https://github.com/pmndrs/zustand |
 
 ## License And Notice Texts
 
@@ -773,30 +770,6 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     MIT License
 
-    Copyright (c) 2017 Anton Korzunov
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE.
-
-### N17
-
-    MIT License
-
     Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
     Copyright (c) Paul Miller (https://paulmillr.com)
 
@@ -806,7 +779,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N18
+### N17
 
     The MIT License (MIT)
 
@@ -830,7 +803,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N19
+### N18
 
     MIT License
 
@@ -854,7 +827,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N20
+### N19
 
     The MIT License (MIT)
 
@@ -878,7 +851,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N21
+### N20
 
     MIT License
 
@@ -890,7 +863,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N22
+### N21
 
     (The MIT License)
 
@@ -915,7 +888,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
     SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N23
+### N22
 
     MIT License
 
@@ -939,7 +912,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N24
+### N23
 
     Copyright (C) 2014  SheetJS
 
@@ -955,7 +928,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
        See the License for the specific language governing permissions and
        limitations under the License.
 
-### N25
+### N24
 
     The MIT License (MIT)
     Copyright (c) 2017 Kent C. Dodds
@@ -978,7 +951,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N26
+### N25
 
     The MIT License (MIT)
 
@@ -1002,7 +975,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N27
+### N26
 
     Copyright (c) 2017-2018 Fredrik Nicol
 
@@ -1024,7 +997,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N28
+### N27
 
     Copyright (c) 2016-2018, The Cytoscape Consortium.
 
@@ -1046,7 +1019,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N29
+### N28
 
     Copyright (c) 2018 - present, iVis-at-Bilkent.
 
@@ -1068,7 +1041,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N30
+### N29
 
     LICENSE
 
@@ -1129,7 +1102,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     fs.writeFileSync(path.join(__dirname, 'LICENSE'), license);
 
-### N31
+### N30
 
     Copyright 2010-2020 Mike Bostock
     All rights reserved.
@@ -1159,9 +1132,25 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+### N31
+
+    Copyright 2010-2026 Mike Bostock
+
+    Permission to use, copy, modify, and/or distribute this software for any purpose
+    with or without fee is hereby granted, provided that the above copyright notice
+    and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+    THIS SOFTWARE.
+
 ### N32
 
-    Copyright 2010-2023 Mike Bostock
+    Copyright 2012-2026 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1177,7 +1166,8 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
 ### N33
 
-    Copyright 2010-2021 Mike Bostock
+    Copyright 2018-2026 Observable, Inc.
+    Copyright 2021 Mapbox
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1193,7 +1183,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
 ### N34
 
-    Copyright 2010-2022 Mike Bostock
+    Copyright 2013-2026 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1209,56 +1199,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
 ### N35
 
-    Copyright 2012-2023 Mike Bostock
-
-    Permission to use, copy, modify, and/or distribute this software for any purpose
-    with or without fee is hereby granted, provided that the above copyright notice
-    and this permission notice appear in all copies.
-
-    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-    THIS SOFTWARE.
-
-### N36
-
-    Copyright 2018-2021 Observable, Inc.
-    Copyright 2021 Mapbox
-
-    Permission to use, copy, modify, and/or distribute this software for any purpose
-    with or without fee is hereby granted, provided that the above copyright notice
-    and this permission notice appear in all copies.
-
-    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-    THIS SOFTWARE.
-
-### N37
-
-    Copyright 2013-2021 Mike Bostock
-
-    Permission to use, copy, modify, and/or distribute this software for any purpose
-    with or without fee is hereby granted, provided that the above copyright notice
-    and this permission notice appear in all copies.
-
-    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-    THIS SOFTWARE.
-
-### N38
-
-    Copyright 2010-2021 Mike Bostock
+    Copyright 2010-2026 Mike Bostock
     Copyright 2001 Robert Penner
     All rights reserved.
 
@@ -1287,9 +1228,9 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N39
+### N36
 
-    Copyright 2016-2021 Mike Bostock
+    Copyright 2016-2026 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1303,25 +1244,9 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
     THIS SOFTWARE.
 
-### N40
+### N37
 
     Copyright 2010-2026 Mike Bostock
-
-    Permission to use, copy, modify, and/or distribute this software for any purpose
-    with or without fee is hereby granted, provided that the above copyright notice
-    and this permission notice appear in all copies.
-
-    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-    THIS SOFTWARE.
-
-### N41
-
-    Copyright 2010-2024 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1356,7 +1281,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
     CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N42
+### N38
 
     Copyright 2015-2016 Mike Bostock
     All rights reserved.
@@ -1386,9 +1311,9 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N43
+### N39
 
-    Copyright 2015-2022 Mike Bostock
+    Copyright 2015-2026 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1402,7 +1327,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
     THIS SOFTWARE.
 
-### N44
+### N40
 
     Copyright 2015, Mike Bostock
     All rights reserved.
@@ -1432,9 +1357,9 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N45
+### N41
 
-    Copyright 2010-2024 Mike Bostock
+    Copyright 2010-2026 Mike Bostock
 
     Permission to use, copy, modify, and/or distribute this software for any purpose
     with or without fee is hereby granted, provided that the above copyright notice
@@ -1463,7 +1388,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     CONDITIONS OF ANY KIND, either express or implied. See the License for the
     specific language governing permissions and limitations under the License.
 
-### N46
+### N42
 
     Copyright 2010-2015 Mike Bostock
     All rights reserved.
@@ -1493,7 +1418,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N47
+### N43
 
     Original dagre-d3 copyright: Copyright (c) 2013 Chris Pettitt
     Original dagre copyright: Copyright (c) 2012-2014 Chris Pettitt
@@ -1519,7 +1444,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N48
+### N44
 
     MIT License
 
@@ -1543,7 +1468,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N49
+### N45
 
     ISC License
 
@@ -1561,7 +1486,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
     THIS SOFTWARE.
 
-### N50
+### N46
 
     MIT License
 
@@ -1585,7 +1510,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N51
+### N47
 
     LICENSE
 
@@ -2169,7 +2094,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
       This Source Code Form is "Incompatible With Secondary Licenses", as
       defined by the Mozilla Public License, v. 2.0.
 
-### N52
+### N48
 
     LICENSE
 
@@ -2239,7 +2164,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
     WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N53
+### N49
 
     Copyright (c) 2017 Tim De Pauw <https://tmdpw.eu/>
 
@@ -2261,7 +2186,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N54
+### N50
 
     MIT License
 
@@ -2285,7 +2210,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N55
+### N51
 
     Creative Commons Legal Code
 
@@ -2409,7 +2334,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
         party to this document and has no duty or obligation with respect to
         this CC0 or use of the Work.
 
-### N56
+### N52
 
     MIT License
 
@@ -2433,7 +2358,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N57
+### N53
 
     Copyright (c) 2012 Matt York
 
@@ -2458,7 +2383,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
     OTHER DEALINGS IN THE SOFTWARE.
 
-### N58
+### N54
 
     MIT License
 
@@ -2482,7 +2407,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N59
+### N55
 
     The ISC License
 
@@ -2500,7 +2425,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
     IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-### N60
+### N56
 
     The MIT License (MIT)
 
@@ -2524,7 +2449,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N61
+### N57
 
     MIT License
 
@@ -2548,7 +2473,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N62
+### N58
 
     Copyright (c) 2011 Alexander Shtuchkin
 
@@ -2571,7 +2496,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
     WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N63
+### N59
 
     (The MIT License)
 
@@ -2595,7 +2520,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N64
+### N60
 
     MIT License
 
@@ -2619,7 +2544,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N65
+### N61
 
     (The MIT License)
 
@@ -2696,7 +2621,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     IN THE SOFTWARE.
     """
 
-### N66
+### N62
 
     The ISC License
 
@@ -2714,7 +2639,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
     PERFORMANCE OF THIS SOFTWARE.
 
-### N67
+### N63
 
     Copyright 2021 Mike Bostock
 
@@ -2730,7 +2655,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
     THIS SOFTWARE.
 
-### N68
+### N64
 
     MIT License
 
@@ -2742,7 +2667,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N69
+### N65
 
     The MIT License (MIT)
 
@@ -2766,7 +2691,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N70
+### N66
 
     The MIT License (MIT)
 
@@ -2790,7 +2715,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N71
+### N67
 
     The ISC License
 
@@ -2808,7 +2733,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
     IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-### N72
+### N68
 
     The MIT License (MIT)
 
@@ -2832,7 +2757,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N73
+### N69
 
     MIT License
 
@@ -2856,7 +2781,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N74
+### N70
 
     The MIT License (MIT)
 
@@ -2880,7 +2805,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N75
+### N71
 
     The MIT License (MIT)
 
@@ -2904,7 +2829,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
 
-### N76
+### N72
 
     MIT License
 
@@ -2928,7 +2853,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N77
+### N73
 
     Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
 
@@ -2978,7 +2903,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     licenses; we recommend you read them, as their terms may differ from the
     terms above.
 
-### N78
+### N74
 
     Copyright jQuery Foundation and other contributors <https://jquery.org/>
 
@@ -3028,7 +2953,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     licenses; we recommend you read them, as their terms may differ from the
     terms above.
 
-### N79
+### N75
 
     # License information
 
@@ -3075,7 +3000,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 
-### N80
+### N76
 
     The MIT License (MIT)
 
@@ -3099,7 +3024,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N81
+### N77
 
     (The MIT License)
 
@@ -3123,7 +3048,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N82
+### N78
 
     The MIT License (MIT)
 
@@ -3146,7 +3071,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
     CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N83
+### N79
 
     The MIT License (MIT)
 
@@ -3169,7 +3094,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
     CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N84
+### N80
 
     The MIT License (MIT)
 
@@ -3193,7 +3118,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N85
+### N81
 
     The MIT License (MIT)
 
@@ -3217,7 +3142,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N86
+### N82
 
     MIT License
 
@@ -3241,7 +3166,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N87
+### N83
 
     MIT License
 
@@ -3265,7 +3190,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N88
+### N84
 
     (The MIT License)
 
@@ -3289,7 +3214,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N89
+### N85
 
     MIT License
 
@@ -3313,7 +3238,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N90
+### N86
 
     MIT License
 
@@ -3325,7 +3250,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N91
+### N87
 
     MIT License
 
@@ -3349,7 +3274,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N92
+### N88
 
     (The MIT License)
 
@@ -3373,7 +3298,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N93
+### N89
 
     The MIT License (MIT)
 
@@ -3397,7 +3322,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N94
+### N90
 
     The MIT License (MIT)
     Copyright (c) 2015 Hugh Kennedy
@@ -3420,7 +3345,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
     OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N95
+### N91
 
     MIT License
 
@@ -3444,7 +3369,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N96
+### N92
 
     Apache License
                                Version 2.0, January 2004
@@ -3648,7 +3573,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
        See the License for the specific language governing permissions and
        limitations under the License.
 
-### N97
+### N93
 
     MIT License
 
@@ -3672,7 +3597,31 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N98
+### N94
+
+    MIT License
+
+    Copyright (c) 2017 Anton Korzunov
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+### N95
 
     MIT License
 
@@ -3696,7 +3645,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N99
+### N96
 
     This is free and unencumbered software released into the public domain.
 
@@ -3723,7 +3672,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     For more information, please refer to <http://unlicense.org>
 
-### N100
+### N97
 
     MIT License
 
@@ -3747,7 +3696,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N101
+### N98
 
     Copyright (c) 2014-2016, Michael Bostock
     All rights reserved.
@@ -3776,7 +3725,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
     EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N102
+### N99
 
     MIT License
 
@@ -3800,7 +3749,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N103
+### N100
 
     Dart Sass license:
 
@@ -5335,7 +5284,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N104
+### N101
 
     MIT License
 
@@ -5347,7 +5296,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N105
+### N102
 
     (The MIT License)
 
@@ -5372,7 +5321,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
     SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N106
+### N103
 
     Copyright (c) 2009-2011, Mozilla Foundation and contributors
     All rights reserved.
@@ -5402,7 +5351,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### N107
+### N104
 
     MIT License
 
@@ -5426,7 +5375,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N108
+### N105
 
     MIT License
 
@@ -5450,7 +5399,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N109
+### N106
 
     MIT License
 
@@ -5474,7 +5423,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N110
+### N107
 
     The MIT License (MIT)
 
@@ -5498,7 +5447,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-### N111
+### N108
 
     MIT License
 
@@ -5522,7 +5471,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N112
+### N109
 
     Copyright (c) Microsoft Corporation.
 
@@ -5537,7 +5486,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
     PERFORMANCE OF THIS SOFTWARE.
 
-### N113
+### N110
 
     MIT License
 
@@ -5561,7 +5510,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-### N114
+### N111
 
     The MIT License (MIT)
 
@@ -5573,7 +5522,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N115
+### N112
 
     This software is released under the MIT license:
 
@@ -5594,7 +5543,7 @@ Regenerate it with `npm run licenses` from the `frontend` directory.
     IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
     CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### N116
+### N113
 
     MIT License
 
