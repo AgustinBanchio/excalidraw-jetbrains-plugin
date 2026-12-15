@@ -1,4 +1,5 @@
 import React from "react";
+import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
 import { Excalidraw, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
@@ -7,7 +8,10 @@ import { decodeDrawing, encodeDrawing, type DrawingFormat } from "./fileCodec";
 import { FilePersistence } from "./filePersistence";
 import {
   nativeMagnificationUpdate,
-  type NativeMagnificationGesture
+  NativeMagnificationFrames,
+  ZoomCache,
+  type NativeMagnificationGesture,
+  type NativeMagnificationUpdate
 } from "./nativeMagnification";
 import { nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
 import {
@@ -22,6 +26,7 @@ import { ScenePersistenceScheduler, type SceneSnapshot } from "./scenePersistenc
 import "./styles.css";
 
 type Bridge = {
+  nativeMagnificationEnabled: boolean;
   ready: (payload: string) => void;
   beginSceneTransfer: (payload: string) => void;
   appendSceneTransferChunk: (payload: string) => void;
@@ -33,6 +38,11 @@ type Bridge = {
   browseLibrary: (url: string) => void;
   openExternalLink: (url: string) => void;
   scrollApplied: (payload: string) => void;
+};
+
+type ActiveNativeMagnification = {
+  gesture: NativeMagnificationGesture;
+  frames: NativeMagnificationFrames;
 };
 
 declare global {
@@ -230,6 +240,10 @@ function acknowledgeScroll(sequence: number) {
   window.intellijExcalidraw?.scrollApplied(String(sequence));
 }
 
+function isDrawingSurface(target: EventTarget | null): target is HTMLElement {
+  return target instanceof HTMLCanvasElement || target instanceof HTMLTextAreaElement || target instanceof HTMLIFrameElement;
+}
+
 function App() {
   const [initialData, setInitialData] = React.useState<Scene>(EMPTY_SCENE);
   const [excalidrawApi, setExcalidrawApi] = React.useState<any>(null);
@@ -241,7 +255,10 @@ function App() {
   const loadingTimer = React.useRef<number | undefined>(undefined);
   const loadingScene = React.useRef(false);
   const lastTheme = React.useRef<Theme | undefined>(undefined);
-  const nativeMagnification = React.useRef<NativeMagnificationGesture | null>(null);
+  const nativeMagnification = React.useRef<ActiveNativeMagnification | null>(null);
+  const [zoomCache] = React.useState(() => new ZoomCache(() => {
+    api.current?.updateScene({ appState: { shouldCacheIgnoreZoom: false } });
+  }));
   const persistenceScheduler = React.useRef<ScenePersistenceScheduler | null>(null);
   const loadGeneration = React.useRef(0);
   const persistenceActivity = React.useRef({ pending: 0, failed: false });
@@ -292,6 +309,46 @@ function App() {
     );
   }
 
+  const applyCachedZoom = (update: NativeMagnificationUpdate | null, currentZoom: number) => {
+    if (!update || update.zoom.value === currentZoom) return;
+
+    zoomCache.hold();
+    // The next input or gesture must see the viewport used by this frame.
+    flushSync(() => api.current.updateScene({ appState: { ...update, shouldCacheIgnoreZoom: true } }));
+  };
+
+  const applyNativeMagnification = (gesture: NativeMagnificationGesture, scale: number) => {
+    const appState = api.current?.getAppState();
+    if (!appState) return;
+
+    applyCachedZoom(nativeMagnificationUpdate(appState, gesture, scale), appState.zoom.value);
+  };
+
+  const applyCachedWheelZoom = (deltaY: number, viewportX: number, viewportY: number) => {
+    const appState = api.current?.getAppState();
+    if (!appState || nativeMagnification.current || loadingScene.current) return;
+
+    applyCachedZoom(nativeWheelZoomUpdate(appState, deltaY, viewportX, viewportY), appState.zoom.value);
+    zoomCache.restoreOnIdle();
+  };
+
+  const finishNativeMagnification = (mode: "commit" | "pointer" | "discard") => {
+    const active = nativeMagnification.current;
+    nativeMagnification.current = null;
+    if (mode === "discard") {
+      zoomCache.discard();
+    }
+    if (!active) return;
+
+    const scale = active.frames.cancel();
+    if (mode === "discard") return;
+    if (scale !== null && mode !== "pointer") {
+      applyNativeMagnification(active.gesture, scale);
+    }
+
+    zoomCache.restoreOnIdle();
+  };
+
   useLibraryBrowserNavigation();
   useExternalLinkNavigation();
   useHelpDialogAttribution();
@@ -300,6 +357,7 @@ function App() {
   React.useEffect(() => {
     window.excalidrawPlugin = {
       async loadFile(contents: string, preferredTheme: Theme, revision: number, format: DrawingFormat = "json") {
+        finishNativeMagnification("discard");
         const generation = ++loadGeneration.current;
         persistenceActivity.current = { pending: 0, failed: false };
         filePersistence.current!.reset(revision, format);
@@ -323,7 +381,7 @@ function App() {
           setSaveError(null);
           api.current?.updateScene({
             elements: nextData.elements,
-            appState: nextData.appState
+            appState: { ...nextData.appState, shouldCacheIgnoreZoom: false }
           });
           api.current?.addFiles?.(Object.values(nextData.files ?? {}));
           documentState.current.completeLoad(contents);
@@ -373,6 +431,9 @@ function App() {
         setSaveError(message || null);
       },
       beginMagnification(viewportX: number, viewportY: number) {
+        if (loadingScene.current) return;
+
+        finishNativeMagnification("commit");
         const appState = api.current?.getAppState();
         const initialZoom = appState?.zoom?.value;
         if (
@@ -381,26 +442,21 @@ function App() {
           !Number.isFinite(initialZoom) ||
           initialZoom <= 0
         ) {
-          nativeMagnification.current = null;
           return;
         }
 
-        nativeMagnification.current = { initialZoom, viewportX, viewportY };
+        zoomCache.cancelRestore();
+        const gesture = { initialZoom, viewportX, viewportY };
+        nativeMagnification.current = {
+          gesture,
+          frames: new NativeMagnificationFrames(scale => applyNativeMagnification(gesture, scale))
+        };
       },
       magnify(scale: number) {
-        const gesture = nativeMagnification.current;
-        const appState = api.current?.getAppState();
-        if (!gesture || !appState) {
-          return;
-        }
-
-        const update = nativeMagnificationUpdate(appState, gesture, scale);
-        if (update) {
-          api.current.updateScene({ appState: update });
-        }
+        nativeMagnification.current?.frames.queue(scale);
       },
       endMagnification() {
-        nativeMagnification.current = null;
+        finishNativeMagnification("commit");
       },
       scroll(
         deltaX: number,
@@ -411,13 +467,15 @@ function App() {
         sequence: number
       ) {
         try {
-          const target = document.elementFromPoint(viewportX, viewportY);
-          const isCanvasTarget =
-            target instanceof HTMLCanvasElement ||
-            target instanceof HTMLTextAreaElement ||
-            target instanceof HTMLIFrameElement;
+          if (nativeMagnification.current) return;
 
-          if (isCanvasTarget) {
+          const target = document.elementFromPoint(viewportX, viewportY);
+          if (isDrawingSurface(target)) {
+            if (controlOrMeta && window.intellijExcalidraw?.nativeMagnificationEnabled) {
+              applyCachedWheelZoom(deltaY, viewportX, viewportY);
+              return;
+            }
+
             const appState = api.current?.getAppState();
             if (!appState) {
               return;
@@ -439,13 +497,31 @@ function App() {
     };
 
     notifyWhenBridgeIsReady();
+    const finishInterruptedMagnification = () => finishNativeMagnification("commit");
+    const finishMagnificationAtPointer = () => finishNativeMagnification("pointer");
+    const handleWheelZoom = (event: WheelEvent) => {
+      if (!window.intellijExcalidraw?.nativeMagnificationEnabled ||
+          (!event.ctrlKey && !event.metaKey) ||
+          event.buttons !== 0 || !isDrawingSurface(event.target) || !event.target.closest(".excalidraw")) return;
+
+      // Desktop mouse events can reach Chromium directly. Use the same idle timer as the native bridge.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      applyCachedWheelZoom(event.deltaY, event.clientX, event.clientY);
+    };
+    window.addEventListener("blur", finishInterruptedMagnification);
+    window.addEventListener("pointerdown", finishMagnificationAtPointer, true);
+    window.addEventListener("wheel", handleWheelZoom, { capture: true, passive: false });
 
     return () => {
       window.clearTimeout(loadingTimer.current);
       persistenceScheduler.current?.cancel();
       loadGeneration.current++;
       filePersistence.current!.reset(0, "json");
-      nativeMagnification.current = null;
+      window.removeEventListener("blur", finishInterruptedMagnification);
+      window.removeEventListener("pointerdown", finishMagnificationAtPointer, true);
+      window.removeEventListener("wheel", handleWheelZoom, true);
+      finishNativeMagnification("discard");
       delete window.excalidrawPlugin;
     };
   }, []);
