@@ -94,13 +94,13 @@ npm run test:images
 ## Current Stack
 
 - Kotlin `2.5.0`, compiled with JetBrains Runtime 25 (with JCEF) to Java 21 bytecode.
-- Gradle `9.8.2`.
-- IntelliJ Platform Gradle Plugin `2.19.0`.
-- IntelliJ IDEA `2026.2.4` as the default development platform.
+- Gradle `9.9.3`.
+- IntelliJ Platform Gradle Plugin `2.20.1`.
+- IntelliJ IDEA `2026.2.6` as the default development platform.
 - JCEF for the embedded web editor.
 - Excalidraw `0.18.1`.
 - React `19.3.1`.
-- Vite `8.3.5` and Vitest `5.0.5`.
+- Vite `8.4.2` and Vitest `5.1.2`.
 - TypeScript `7.0.2`.
 - MIT license.
 
@@ -120,8 +120,9 @@ this plugin does not replace the host runtime.
 1. `plugin.xml` registers the `.excalidraw` file type and
    `ExcalidrawFileEditorProvider`.
 2. Opening a drawing creates `ExcalidrawFileEditor` and a `JBCefBrowser`.
-3. A JCEF scheme handler serves the bundled Vite build from
-   `https://excalidraw-jetbrains-plugin/index.html`.
+3. The editor browser's own resource request handler serves the bundled Vite
+   build from `https://excalidraw-jetbrains-plugin/index.html`. This also works
+   in Remote Development, and other JCEF browsers in the IDE cannot load it.
 4. The editor restricts navigation and its privileged Kotlin bridge to that
    bundled origin.
 5. The resource handler adapts at runtime to the JCEF API provided by the
@@ -174,6 +175,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
   new files and scratch files.
 - `frontend` - Vite, React, and Excalidraw frontend.
 - `samples/hello.excalidraw` - sample drawing for manual testing.
+- `samples/vscode` - editable SVG and PNG examples, also used by the browser tests.
+- `.github/workflows/build.yml` - CI build, tests, dependency audit, and Plugin
+  Verifier.
 
 ## Run in a Sandbox IDE
 
@@ -335,24 +339,30 @@ Before publishing:
 cd frontend
 npm outdated
 npm audit
-npm run build
+npm run test:images
 cd ..
-./gradlew buildPlugin
-./gradlew verifyPlugin
+./gradlew check buildPlugin verifyPlugin
 ```
 
-To verify against a newer JetBrains Platform release without changing
+Plugin Verifier checks the built plugin against several IDE releases, from the
+minimum supported version to the newest one. `platformVersion` in
+`gradle.properties` is only the version the plugin is compiled against.
+
+To try compiling against a newer JetBrains Platform release without changing
 `gradle.properties`, override `platformVersion`:
 
 ```bash
-./gradlew verifyPlugin -PplatformVersion=2026.2
+./gradlew verifyPlugin -PplatformVersion=2026.3
 ```
 
 On Windows PowerShell, quote the property argument:
 
 ```powershell
-.\gradlew.bat verifyPlugin '-PplatformVersion=2026.2'
+.\gradlew.bat verifyPlugin '-PplatformVersion=2026.3'
 ```
+
+Compiling against 2026.3 currently fails verification on older IDEs, because
+Kotlin generates a call to a method that only exists from 2026.3.
 
 The development target can also be changed from IntelliJ IDEA to GoLand:
 
@@ -364,37 +374,39 @@ For a signed release, also run `./gradlew verifyPluginSignature`.
 
 Expected results:
 
-- `npm outdated` produces no dependency table.
+- `npm outdated` lists only updates held back on purpose, such as releases less
+  than a week old.
 - `npm audit` reports zero vulnerabilities across production and development dependencies.
 - Frontend and plugin builds succeed.
-- Plugin Verifier reports compatibility with the configured IDE target.
+- Plugin Verifier reports compatibility with every IDE version it checks.
 - Signature verification succeeds for the signed ZIP.
 
 ## Version and Publish
 
-The plugin version is set in `build.gradle.kts`. Use semantic versioning and
-update the version before building each release. The generated ZIP filename and
-Marketplace version are derived from that value.
+The plugin is published on
+[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32029-excalidraw-editor).
 
-The first JetBrains Marketplace publication must be uploaded manually:
+The plugin version is set in `build.gradle.kts`. The generated ZIP filename and
+Marketplace version are derived from that value. Use semantic versioning and
+keep the version in `frontend/package.json` and `frontend/package-lock.json` the
+same.
 
-1. Update the version and release notes as needed.
+To publish a new version:
+
+1. Update the version and the release notes (`change-notes` in `plugin.xml`).
 2. Complete the release verification steps.
 3. Build and sign the plugin.
-4. Log in to JetBrains Marketplace and choose **Add new plugin** from your
-   profile.
-5. Upload the signed ZIP from `build/distributions`.
-6. Complete the Marketplace listing, including the MIT license and source
-   repository URL.
+4. Create a GitHub release with the signed ZIP from `build/distributions`.
+5. Upload the same ZIP to the plugin's JetBrains Marketplace page.
 
 The Marketplace description comes directly from
 `src/main/resources/META-INF/plugin.xml`. Plugin and file type icons use the
 official Excalidraw favicon with attribution in `THIRD_PARTY_NOTICES.md`.
 `LICENSE` and `THIRD_PARTY_NOTICES.md` are bundled into the distributed plugin.
 
-Automated Marketplace publishing with `publishPlugin` is not configured yet.
-After the first manual publication, it can be added using a JetBrains
-Marketplace personal access token stored outside the repository.
+Automated Marketplace publishing with `publishPlugin` is not configured yet. It
+can be added using a JetBrains Marketplace personal access token stored outside
+the repository.
 
 See JetBrains' official
 [Publishing a Plugin](https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html)

@@ -44,15 +44,11 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>0.2.16 - 2026-11-28</h3>
+        <h3>0.2.17 - 2026-12-15</h3>
         <ul>
-            <li>Restore compatibility with IDE versions before 2026.3, which 0.2.15 broke.</li>
-        </ul>
-        <h3>0.2.15 - 2026-11-28</h3>
-        <ul>
-            <li>Fix drawings failing to open with <code>ERR_UNKNOWN_URL_SCHEME</code> in Remote Development and JetBrains Client.</li>
-            <li>Serve the bundled editor only to the Excalidraw editor browser instead of every embedded browser in the IDE.</li>
-            <li>Update frontend and plugin build dependencies, including DOMPurify.</li>
+            <li>Keep pinch zoom smooth on large drawings on macOS. Thanks to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing this!</li>
+            <li>Security updates for bundled and build dependencies, including DOMPurify.</li>
+            <li>Update Kotlin, Gradle, Node and the IntelliJ Platform used to build the plugin.</li>
         </ul>
     ]]></change-notes>
 
