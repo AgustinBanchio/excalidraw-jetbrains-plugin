@@ -44,10 +44,12 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>0.2.18 - 2026-12-16</h3>
+        <h3>0.2.19 - 2026-12-16</h3>
         <ul>
-            <li>Fix trackpad panning stuttering on large drawings (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/9">#9</a>). Thanks to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing this one too!</li>
-            <li>Finish any pending pan before zooming, so switching quickly between the two no longer loses movement.</li>
+            <li>Fix large drawings freezing while resizing the editor (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/11">#11</a>).</li>
+            <li>Stop processing the entire drawing when panning or zooming without changes (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/13">#13</a>).</li>
+            <li>Fix undo after a file is reloaded from disk. Undoing the first edit no longer brings back the old contents of the file.</li>
+            <li>Thanks again to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing all of these!</li>
         </ul>
     ]]></change-notes>
 
