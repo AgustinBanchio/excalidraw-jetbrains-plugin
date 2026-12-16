@@ -1,7 +1,7 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
-import { Excalidraw, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { EditorDocumentState, type SceneUpdate } from "./documentState";
 import { decodeDrawing, encodeDrawing, type DrawingFormat } from "./fileCodec";
@@ -22,7 +22,7 @@ import {
   type Scene,
   type Theme
 } from "./scene";
-import { ScenePersistenceScheduler, type SceneSnapshot } from "./scenePersistence";
+import { captureSceneRevision, ScenePersistenceScheduler, type SceneSnapshot } from "./scenePersistence";
 import "./styles.css";
 
 type Bridge = {
@@ -252,6 +252,7 @@ function App() {
   const api = React.useRef<any>(null);
   const documentState = React.useRef(new EditorDocumentState());
   const lastSerialized = React.useRef<string>("");
+  const matchesPersistedScene = React.useRef<ReturnType<typeof captureSceneRevision> | null>(null);
   const loadingTimer = React.useRef<number | undefined>(undefined);
   const loadingScene = React.useRef(false);
   const lastTheme = React.useRef<Theme | undefined>(undefined);
@@ -271,11 +272,21 @@ function App() {
     });
   }
 
+  const currentSnapshot = (): SceneSnapshot => ({
+    elements: api.current.getSceneElementsIncludingDeleted(),
+    appState: api.current.getAppState(),
+    files: api.current.getFiles()
+  });
+
   const persistSnapshot = async (snapshot: SceneSnapshot, saveImmediately: boolean) => {
-    const serialized = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
     const update = documentState.current.currentUpdate();
     if (!update) return;
     const activity = persistenceActivity.current;
+    // An undo during an export still needs to be queued behind that export.
+    if (!saveImmediately && !activity.pending && !activity.failed && matchesPersistedScene.current?.(snapshot)) return;
+
+    const serialized = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
+    const matchesSnapshot = captureSceneRevision(snapshot);
     activity.pending++;
     if (serialized !== lastSerialized.current) window.intellijExcalidraw?.sceneDirty(`${update.revision}\n1`);
     try {
@@ -283,6 +294,7 @@ function App() {
       activity.failed = false;
       if (activity === persistenceActivity.current) {
         lastSerialized.current = serialized;
+        matchesPersistedScene.current = matchesSnapshot;
         setSaveError(null);
       }
     } catch (error) {
@@ -365,6 +377,7 @@ function App() {
         persistenceScheduler.current?.cancel();
         loadingScene.current = true;
         lastSerialized.current = "";
+        matchesPersistedScene.current = null;
         documentState.current.beginLoad(revision);
 
         try {
@@ -379,7 +392,10 @@ function App() {
           setInitialData(nextData);
           setLoadError(null);
           setSaveError(null);
+          // The first undo should restore the loaded drawing, including after a reload.
+          api.current?.history.clear();
           api.current?.updateScene({
+            captureUpdate: CaptureUpdateAction.NEVER,
             elements: nextData.elements,
             appState: { ...nextData.appState, shouldCacheIgnoreZoom: false }
           });
@@ -389,16 +405,14 @@ function App() {
 
           loadingTimer.current = window.setTimeout(() => {
             if (api.current) {
-              lastSerialized.current = serializeScene(
-                api.current.getSceneElements(),
-                api.current.getAppState(),
-                api.current.getFiles()
-              );
+              const snapshot = currentSnapshot();
+              lastSerialized.current = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
               // Preserve unedited image bytes. Empty/renamed JSON images are
               // intentionally encoded on their first save.
               const isImage = format === "svg" ? contents.trimStart().startsWith("<") : contents.startsWith("iVBOR");
               if (format === "json" || isImage) {
                 filePersistence.current!.seed(lastSerialized.current, contents);
+                matchesPersistedScene.current = captureSceneRevision(snapshot);
               }
             }
             loadingScene.current = false;
@@ -414,11 +428,7 @@ function App() {
         try {
           persistenceScheduler.current?.cancel();
           if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
-            await persistSnapshot({
-              elements: api.current.getSceneElements(),
-              appState: api.current.getAppState(),
-              files: api.current.getFiles()
-            }, true);
+            await persistSnapshot(currentSnapshot(), true);
           }
           window.intellijExcalidraw?.saveFinished(`${requestId}\n`);
         } catch (error) {
@@ -589,7 +599,7 @@ function App() {
             api.current = nextApi;
             setExcalidrawApi(nextApi);
           }}
-          onChange={(elements: readonly unknown[], appState: unknown, files: Record<string, unknown>) => {
+          onChange={(elements, appState, files) => {
             if (!documentState.current.currentUpdate()) {
               return;
             }
