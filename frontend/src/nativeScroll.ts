@@ -7,6 +7,27 @@ export type NativeScrollUpdate = {
 
 const WHEEL_ZOOM_MAX_DELTA = 10;
 
+// Keep the native dispatch cadence for redraws that fit in a 120 Hz frame.
+const FAST_PAN_MS = 1000 / 120;
+const PAN_ACK_TIMEOUT_MS = 300;
+
+export function acknowledgePan(drawTimeMs: number, acknowledge: () => void) {
+  if (drawTimeMs < FAST_PAN_MS) {
+    acknowledge();
+    return;
+  }
+
+  // Swing accumulates both axes while waiting. A hidden tab may stop getting frames.
+  const frame = requestAnimationFrame(() => {
+    clearTimeout(timeout);
+    acknowledge();
+  });
+  const timeout = setTimeout(() => {
+    cancelAnimationFrame(frame);
+    acknowledge();
+  }, PAN_ACK_TIMEOUT_MS);
+}
+
 export function nativePanUpdate(
   appState: MagnificationAppState,
   deltaX: number,

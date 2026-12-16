@@ -144,6 +144,7 @@ class ExcalidrawFileEditor(
     private var incomingSceneTransfer: IncomingSceneTransfer? = null
     private var trackpadWheelListener: MouseWheelListener? = null
     private var trackpadScrollTimer: Timer? = null
+    private var trackpadDispatchNanos = 0L
     private val trackpadScrollAccumulator = TrackpadScrollAccumulator()
     private val highResolutionWheelDetector = HighResolutionWheelStreamDetector(TRACKPAD_STREAM_CONTINUATION_MS)
     private var pendingTrackpadWheelEvent: MouseWheelEvent? = null
@@ -298,8 +299,11 @@ class ExcalidrawFileEditor(
             if (!coalescedTrackpadScrollingEnabled) return@MouseWheelListener
 
             event.consume()
-            if (event.scrollType == TOUCH_SCROLL_BEGIN) {
-                cancelPendingTrackpadScroll()
+            val previous = pendingTrackpadWheelEvent
+            if (event.scrollType == TOUCH_SCROLL_BEGIN ||
+                (previous != null && previous.isZoomInput() != event.isZoomInput())
+            ) {
+                finishTrackpadScroll()
             }
             lastTrackpadScrollEventAt = event.`when`
             if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
@@ -324,7 +328,7 @@ class ExcalidrawFileEditor(
         browserComponent.addMouseWheelListener(trackpadWheelListener)
     }
 
-    private fun scheduleTrackpadScrollFlush() {
+    private fun scheduleTrackpadScrollFlush(elapsedMs: Long = 0) {
         if (trackpadScrollAccumulator.inFlightSequence != null) return
 
         if (activeDisplayRefreshRate == null) {
@@ -341,15 +345,14 @@ class ExcalidrawFileEditor(
         if (!timer.isRunning) {
             val delay = trackpadScrollFrameDelayMs()
             timer.delay = delay
-            timer.initialDelay = delay
+            timer.initialDelay = (delay - elapsedMs).coerceAtLeast(0).toInt()
             timer.start()
         }
     }
 
     private fun flushPendingTrackpadScroll() {
         val dispatch = trackpadScrollAccumulator.dispatchIfIdle() ?: return
-        scrollDispatchDiagnosticCount++
-
+        trackpadDispatchNanos = System.nanoTime()
         sendTrackpadScrollToFrontend(dispatch)
     }
 
@@ -358,7 +361,8 @@ class ExcalidrawFileEditor(
 
         scrollAcknowledgementDiagnosticCount++
         if (trackpadScrollAccumulator.hasPending) {
-            scheduleTrackpadScrollFlush()
+            // The redraw and bridge round trip already used part of the frame.
+            scheduleTrackpadScrollFlush(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos))
         }
     }
 
@@ -387,6 +391,14 @@ class ExcalidrawFileEditor(
         scrollDispatchDiagnosticCount = 0
         scrollAcknowledgementDiagnosticCount = 0
         lastWheelDiagnosticsAt = now
+    }
+
+    private fun MouseWheelEvent.isZoomInput() = isControlDown || isMetaDown
+
+    private fun finishTrackpadScroll() {
+        trackpadScrollTimer?.stop()
+        trackpadScrollAccumulator.finishGesture()?.let(::sendTrackpadScrollToFrontend)
+        pendingTrackpadWheelEvent = null
     }
 
     private fun cancelPendingTrackpadScroll() {
@@ -421,14 +433,16 @@ class ExcalidrawFileEditor(
             return
         }
 
+        scrollDispatchDiagnosticCount++
         executeJavaScript(
             "window.excalidrawPlugin?.scroll(" +
                 "${dispatch.deltaX}, ${dispatch.deltaY}, ${sourceEvent.x}, ${sourceEvent.y}, " +
-                "${sourceEvent.isControlDown || sourceEvent.isMetaDown}, ${dispatch.sequence});",
+                "${sourceEvent.isZoomInput()}, ${dispatch.sequence});",
         )
     }
 
     private fun beginNativeMagnification(at: Point) {
+        finishTrackpadScroll()
         executeJavaScript("window.excalidrawPlugin?.beginMagnification(${at.x}, ${at.y});")
     }
 

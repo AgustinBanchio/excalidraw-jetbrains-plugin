@@ -13,7 +13,7 @@ import {
   type NativeMagnificationGesture,
   type NativeMagnificationUpdate
 } from "./nativeMagnification";
-import { nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
+import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
 import {
   EMPTY_SCENE,
   getTheme,
@@ -466,6 +466,7 @@ function App() {
         controlOrMeta: boolean,
         sequence: number
       ) {
+        let panTime = 0;
         try {
           if (nativeMagnification.current) return;
 
@@ -485,13 +486,16 @@ function App() {
               ? nativeWheelZoomUpdate(appState, deltaY, viewportX, viewportY)
               : nativePanUpdate(appState, deltaX, deltaY);
             if (update) {
-              api.current.updateScene({ appState: update });
+              const start = performance.now();
+              // A pan following a wheel zoom needs the updated anchor and scale.
+              flushSync(() => api.current.updateScene({ appState: update }));
+              if (!controlOrMeta) panTime = performance.now() - start;
             }
           } else if (!controlOrMeta) {
             scrollDomAncestors(target, deltaX, deltaY);
           }
         } finally {
-          acknowledgeScroll(sequence);
+          acknowledgePan(panTime, () => acknowledgeScroll(sequence));
         }
       }
     };

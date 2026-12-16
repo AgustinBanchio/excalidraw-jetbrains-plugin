@@ -23,12 +23,22 @@ internal class TrackpadScrollAccumulator {
     }
 
     fun dispatchIfIdle(): TrackpadScrollDispatch? {
-        if (inFlightSequence != null || !hasPending) return null
+        if (inFlightSequence != null) return null
+        return takePending()?.also { inFlightSequence = it.sequence }
+    }
 
+    // Send the tail using the old gesture's modifiers. Late acknowledgements
+    // must not release a dispatch belonging to the next gesture.
+    fun finishGesture(): TrackpadScrollDispatch? {
+        inFlightSequence = null
+        return takePending()
+    }
+
+    private fun takePending(): TrackpadScrollDispatch? {
+        if (!hasPending) return null
         val dispatch = TrackpadScrollDispatch(nextSequence++, pendingDeltaX, pendingDeltaY)
         pendingDeltaX = 0.0
         pendingDeltaY = 0.0
-        inFlightSequence = dispatch.sequence
         return dispatch
     }
 

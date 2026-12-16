@@ -31,6 +31,24 @@ class TrackpadScrollAccumulatorTest {
     }
 
     @Test
+    fun `a gesture boundary drains pending movement without blocking the next gesture`() {
+        val accumulator = TrackpadScrollAccumulator()
+        accumulator.add(4.0, 0.0)
+        val first = accumulator.dispatchIfIdle()!!
+        accumulator.add(1.0, -3.0)
+        val tail = accumulator.finishGesture()!!
+        assertEquals(TrackpadScrollDispatch(2, 1.0, -3.0), tail)
+        assertNull(accumulator.finishGesture())
+
+        accumulator.add(0.0, 7.0)
+        val zoom = accumulator.dispatchIfIdle()!!
+        assertEquals(TrackpadScrollDispatch(3, 0.0, 7.0), zoom)
+        assertFalse(accumulator.acknowledge(first.sequence))
+        assertFalse(accumulator.acknowledge(tail.sequence))
+        assertTrue(accumulator.acknowledge(zoom.sequence))
+    }
+
+    @Test
     fun `reset drops pending and in-flight movement`() {
         val accumulator = TrackpadScrollAccumulator()
         accumulator.add(10.0, 20.0)
