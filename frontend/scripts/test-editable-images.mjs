@@ -32,6 +32,34 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => !!window.excalidrawPlugin);
 
+  const drawing = await readFile(new URL("../../samples/hello.excalidraw", import.meta.url), "utf8");
+  await page.evaluate(contents => window.excalidrawPlugin.loadFile(contents, "light", 1), drawing);
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { window.testBridge.dirty = []; });
+  const pan = () => page.evaluate(() => window.excalidrawPlugin.scroll(15, 20, 500, 300, false, 1));
+  await pan();
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => window.testBridge.dirty.length), 0, "Panning alone must skip persistence");
+
+  await page.getByTitle(/Rectangle/).click();
+  await page.mouse.move(600, 300);
+  await page.mouse.down();
+  await page.mouse.move(700, 400, { steps: 4 });
+  await page.mouse.up();
+  await pan();
+  await page.waitForFunction(() => window.testBridge.updates.length > 0);
+  const savedIds = () => page.evaluate(() =>
+    JSON.parse(window.testBridge.updates.at(-1).content).elements.map(element => element.id)
+  );
+  assert.equal((await savedIds()).length, 2);
+  await page.getByTestId("button-undo").click();
+  await page.waitForFunction(() => window.testBridge.updates.length > 1);
+  assert.deepEqual(await savedIds(), JSON.parse(drawing).elements.map(element => element.id));
+  await page.getByTestId("button-redo").click();
+  await page.waitForFunction(() => window.testBridge.updates.length > 2);
+  assert.equal((await savedIds()).length, 2);
+  console.log("Panning skips persistence and preserves the first edit and its undo.");
+
   for (const format of ["svg", "png"]) {
     const bytes = await readFile(new URL(`../../samples/vscode/example.excalidraw.${format}`, import.meta.url));
     const contents = bytes.toString(format === "png" ? "base64" : "utf8");
