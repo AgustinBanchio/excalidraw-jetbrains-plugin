@@ -71,9 +71,44 @@ function excalidrawFontAssets() {
   };
 }
 
+// Excalidraw 0.18.1 drops every shape on window resize, even when the backing
+// pixel ratio stays the same. Keep its layout and breakpoint updates intact.
+function excalidrawResizeCache() {
+  return {
+    name: "excalidraw-resize-cache",
+    transform(code: string, id: string) {
+      if (!/\/@excalidraw\/excalidraw\/dist\/(dev|prod)\/index\.js$/.test(id.replaceAll("\\", "/"))) {
+        return null;
+      }
+
+      // The production package minifies the field initializer and cache names.
+      const handler = /[\w$]+\(this,\s*"onResize",\s*[\w$]+\(\(\)\s*=>\s*\{\s*/;
+      const registration = handler.exec(code);
+      const start = registration && registration.index + registration[0].length;
+      const end = code.indexOf("this.refreshViewportBreakpoints()", start ?? 0);
+      const invalidate = code.slice(start ?? 0, end).trim();
+      if (!registration || !/^this\.scene\.getElementsIncludingDeleted\(\)\.forEach\([^;,\n]+\.delete\(\w+\)\)[;,]$/.test(invalidate)) {
+        throw new Error("Excalidraw resize handler changed. Review the shape cache optimization.");
+      }
+
+      return code.slice(0, registration.index) +
+        "this.resizePixelRatio = window.devicePixelRatio;\n" +
+        registration[0] +
+        `if (this.resizePixelRatio !== window.devicePixelRatio) {
+          this.resizePixelRatio = window.devicePixelRatio;
+          ${invalidate.slice(0, -1)};
+        }
+        ` + code.slice(end);
+    }
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), excalidrawFontAssets()],
+  plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache()],
+  optimizeDeps: {
+    rolldownOptions: { plugins: [excalidrawResizeCache()] }
+  },
   build: {
     outDir: "dist",
     emptyOutDir: true,
