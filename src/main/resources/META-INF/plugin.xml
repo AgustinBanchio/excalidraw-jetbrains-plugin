@@ -44,12 +44,11 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>0.2.19 - 2026-12-16</h3>
+        <h3>0.2.20</h3>
         <ul>
-            <li>Fix large drawings freezing while resizing the editor (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/11">#11</a>).</li>
-            <li>Stop processing the entire drawing when panning or zooming without changes (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/13">#13</a>).</li>
-            <li>Fix undo after a file is reloaded from disk. Undoing the first edit no longer brings back the old contents of the file.</li>
-            <li>Thanks again to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing all of these!</li>
+            <li>Fix links to shapes and groups opening in the browser. They now move the canvas to the linked shape (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/16">#16</a>).</li>
+            <li>Save All no longer processes the entire drawing when nothing has changed (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/15">#15</a>).</li>
+            <li>Thanks once more to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing these!</li>
         </ul>
     ]]></change-notes>
 
