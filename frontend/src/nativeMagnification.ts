@@ -22,6 +22,7 @@ const MAGNIFICATION_FRAME_INTERVAL_MS = 24;
 const MIN_ZOOM_CACHE_IDLE_MS = 300;
 const MAX_ZOOM_OUT_IDLE_MS = 1000;
 const MAX_PARTIAL_RETURN_IDLE_MS = 600;
+const ZOOMED_OUT_LEVEL = 0.5;
 
 export class ZoomCache {
   private initialZoom?: number;
@@ -33,6 +34,11 @@ export class ZoomCache {
   hold(from: number, to: number) {
     this.cancelRestore();
     this.initialZoom ??= from;
+    // Most shapes can be visible here, so a rebuild between two pinches would stall the second one.
+    if (to < ZOOMED_OUT_LEVEL) {
+      this.idleMs = MAX_ZOOM_OUT_IDLE_MS;
+      return;
+    }
     // At half scale, three quarters of the viewport are newly exposed. Allow
     // more time for another pinch before rebuilding thousands of cached shapes.
     const newArea = 1 - Math.min(1, to / this.initialZoom) ** 2;

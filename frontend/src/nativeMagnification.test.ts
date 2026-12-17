@@ -106,9 +106,11 @@ describe("ZoomCache", () => {
 
   it.each([
     [0.55, 1.375, 300],
-    [0.55, 0.275, 825],
-    [0.55, 0.3025, 788],
-    [0.55, 0.132, 960]
+    [1.1, 0.55, 825],
+    [1.1, 0.605, 788],
+    [0.1, 0.5, 300],
+    [0.1, 0.49, 1000],
+    [0.55, 0.132, 1000]
   ])("restores sharpness after zooming from %s to %s in %i ms", (from, to, delay) => {
     vi.useFakeTimers();
     const restore = vi.fn();
@@ -172,19 +174,19 @@ describe("ZoomCache", () => {
     vi.useFakeTimers();
     const restore = vi.fn();
     const cache = new ZoomCache(restore);
-    cache.hold(0.55, 0.132);
+    cache.hold(2, 0.6);
     cache.restoreOnIdle();
     vi.advanceTimersByTime(410);
     expect(restore).not.toHaveBeenCalled();
 
-    cache.hold(0.132, 0.165);
+    cache.hold(0.6, 0.9);
     cache.restoreOnIdle();
-    vi.advanceTimersByTime(572);
+    vi.advanceTimersByTime(538);
     expect(restore).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(restore).toHaveBeenCalledOnce();
 
-    cache.hold(0.165, 0.2);
+    cache.hold(0.9, 1.1);
     cache.restoreOnIdle();
     vi.advanceTimersByTime(300);
     expect(restore).toHaveBeenCalledTimes(2);
@@ -210,6 +212,20 @@ describe("ZoomCache", () => {
     expect(restore).toHaveBeenCalledOnce();
   });
 
+  it("does not rebuild between pinches that zoom in on a zoomed-out drawing", () => {
+    vi.useFakeTimers();
+    const restore = vi.fn();
+    const cache = new ZoomCache(restore);
+    for (const [from, to] of [[0.1, 0.15], [0.15, 0.225], [0.225, 0.34]]) {
+      cache.hold(from, to);
+      cache.restoreOnIdle();
+      vi.advanceTimersByTime(700);
+    }
+    expect(restore).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
   it("does not run a pending restore after the drawing is discarded", () => {
     vi.useFakeTimers();
     const restore = vi.fn();
@@ -222,7 +238,7 @@ describe("ZoomCache", () => {
     vi.runAllTimers();
     expect(restore).not.toHaveBeenCalled();
 
-    cache.hold(0.1, 0.2);
+    cache.hold(1, 1.2);
     cache.restoreOnIdle();
     vi.advanceTimersByTime(300);
     expect(restore).toHaveBeenCalledOnce();
