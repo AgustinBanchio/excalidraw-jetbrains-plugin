@@ -19,28 +19,36 @@ export type NativeMagnificationUpdate = {
 };
 
 const MAGNIFICATION_FRAME_INTERVAL_MS = 24;
-const ZOOM_CACHE_IDLE_MS = 1000;
+const MIN_ZOOM_CACHE_IDLE_MS = 300;
+const MAX_ZOOM_OUT_IDLE_MS = 1000;
+const MAX_PARTIAL_RETURN_IDLE_MS = 600;
 
 export class ZoomCache {
-  private active = false;
+  private initialZoom?: number;
+  private idleMs = MIN_ZOOM_CACHE_IDLE_MS;
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly restore: () => void) {}
 
-  hold() {
+  hold(from: number, to: number) {
     this.cancelRestore();
-    this.active = true;
+    this.initialZoom ??= from;
+    // At half scale, three quarters of the viewport are newly exposed. Allow
+    // more time for another pinch before rebuilding thousands of cached shapes.
+    const newArea = 1 - Math.min(1, to / this.initialZoom) ** 2;
+    const maxIdle = to > from ? MAX_PARTIAL_RETURN_IDLE_MS : MAX_ZOOM_OUT_IDLE_MS;
+    this.idleMs = Math.round(MIN_ZOOM_CACHE_IDLE_MS + newArea * (maxIdle - MIN_ZOOM_CACHE_IDLE_MS));
   }
 
   restoreOnIdle() {
     this.cancelRestore();
-    if (!this.active) return;
+    if (this.initialZoom === undefined) return;
 
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      this.active = false;
+      this.initialZoom = undefined;
       this.restore();
-    }, ZOOM_CACHE_IDLE_MS);
+    }, this.idleMs);
   }
 
   cancelRestore() {
@@ -50,7 +58,7 @@ export class ZoomCache {
 
   discard() {
     this.cancelRestore();
-    this.active = false;
+    this.initialZoom = undefined;
   }
 }
 

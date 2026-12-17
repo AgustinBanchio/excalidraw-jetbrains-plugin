@@ -326,7 +326,7 @@ function App() {
   const applyCachedZoom = (update: NativeMagnificationUpdate | null, currentZoom: number) => {
     if (!update || update.zoom.value === currentZoom) return;
 
-    zoomCache.hold();
+    zoomCache.hold(currentZoom, update.zoom.value);
     // The next input or gesture must see the viewport used by this frame.
     flushSync(() => api.current.updateScene({ appState: { ...update, shouldCacheIgnoreZoom: true } }));
   };
