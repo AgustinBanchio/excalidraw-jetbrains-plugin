@@ -8,6 +8,81 @@ import kotlin.test.assertTrue
 
 class TrackpadScrollAccumulatorTest {
     @Test
+    fun `only split pans use the fallback when the display rate is lost`() {
+        assertEquals(9, trackpadFrameDelayMs(120, splitPan = true))
+        assertEquals(17, trackpadFrameDelayMs(null, splitPan = true))
+        assertEquals(0, trackpadFrameDelayMs(null, splitPan = false))
+        assertEquals(7, trackpadFrameDelayMs(144, splitPan = true))
+        assertEquals(7, trackpadFrameDelayMs(144, splitPan = false))
+    }
+
+    @Test
+    fun `only slow Windows responses shorten a queued pan`() {
+        fun firstStep(elapsedMs: Long, isWindows: Boolean): Double {
+            val accumulator = TrackpadScrollAccumulator()
+            accumulator.add(3.0, 0.0)
+            val first = accumulator.dispatchIfIdle()!!
+            accumulator.add(264.0, 0.0)
+            assertTrue(accumulator.acknowledge(first.sequence, elapsedMs, isWindows))
+            return accumulator.dispatchIfIdle()!!.deltaX
+        }
+
+        assertEquals(88.0, firstStep(33, isWindows = true))
+        assertEquals(88.0, firstStep(100, isWindows = false))
+        assertEquals(132.0, firstStep(34, isWindows = true))
+    }
+
+    @Test
+    fun `slow Windows pans preserve the diagonal and additional movement`() {
+        val accumulator = TrackpadScrollAccumulator()
+        accumulator.add(3.0, 0.0)
+        val first = accumulator.dispatchIfIdle()!!
+        accumulator.add(-64.25, 128.5)
+        assertTrue(accumulator.acknowledge(first.sequence, 50, isWindows = true))
+        assertEquals(TrackpadScrollDispatch(2, -32.125, 64.25), accumulator.dispatchIfIdle())
+        accumulator.add(0.0, 1.75)
+        assertTrue(accumulator.acknowledge(2, 45, isWindows = true))
+        assertTrue(accumulator.hasSplitPan)
+        assertEquals(TrackpadScrollDispatch(3, -32.125, 66.0), accumulator.dispatchIfIdle())
+        assertFalse(accumulator.hasPending)
+        assertFalse(accumulator.hasSplitPan)
+    }
+
+    @Test
+    fun `the accelerated last step can still be reversed or cancelled by zoom`() {
+        fun pending(): TrackpadScrollAccumulator {
+            val accumulator = TrackpadScrollAccumulator()
+            accumulator.add(1.0, 0.0)
+            accumulator.dispatchIfIdle()
+            accumulator.add(128.0, 0.0)
+            assertTrue(accumulator.acknowledge(1, 50, isWindows = true))
+            return accumulator
+        }
+        assertEquals(128.0, pending().dispatchIfIdle()!!.deltaX)
+        val reverse = pending()
+        reverse.add(-0.25, 0.0)
+        assertEquals(-0.25, reverse.dispatchIfIdle()!!.deltaX)
+        val zoom = pending()
+        assertNull(zoom.finishGesture(startingZoom = true))
+        assertFalse(zoom.hasPending)
+    }
+
+    @Test
+    fun `a late slow acknowledgement cannot accelerate a new gesture or split zoom`() {
+        val accumulator = TrackpadScrollAccumulator()
+        accumulator.add(5.0, 0.0)
+        val stale = accumulator.dispatchIfIdle()!!
+        accumulator.reset()
+        accumulator.add(267.0, 0.0)
+        assertFalse(accumulator.acknowledge(stale.sequence, 100, isWindows = true))
+        assertEquals(89.0, accumulator.dispatchIfIdle()!!.deltaX)
+        accumulator.finishGesture(startingZoom = true)
+        accumulator.add(0.0, 267.0, isZoom = true)
+        assertFalse(accumulator.hasSplitPan)
+        assertEquals(267.0, accumulator.dispatchIfIdle()!!.deltaY)
+    }
+
+    @Test
     fun `coalesces samples before dispatch`() {
         val accumulator = TrackpadScrollAccumulator()
         accumulator.add(10.0, 0.0)

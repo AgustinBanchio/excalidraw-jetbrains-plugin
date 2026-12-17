@@ -82,7 +82,6 @@ import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.Timer
-import kotlin.math.ceil
 
 class ExcalidrawFileEditor(
     private val project: Project,
@@ -251,12 +250,11 @@ class ExcalidrawFileEditor(
             ?.displayMode
             ?.refreshRate
             ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN && it > 0 }
-            ?: return
         if (refreshRate == activeDisplayRefreshRate) return
 
         activeDisplayRefreshRate = refreshRate
         updateTrackpadScrollTimerDelay()
-        if (!adaptiveOsrFrameRateEnabled) return
+        if (!adaptiveOsrFrameRateEnabled || refreshRate == null) return
 
         try {
             browser.cefBrowser.setWindowlessFrameRate(refreshRate)
@@ -367,12 +365,13 @@ class ExcalidrawFileEditor(
     }
 
     private fun acknowledgeTrackpadScroll(sequence: Long) {
-        if (!trackpadScrollAccumulator.acknowledge(sequence)) return
+        val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos)
+        if (!trackpadScrollAccumulator.acknowledge(sequence, elapsedMs, SystemInfo.isWindows)) return
 
         scrollAcknowledgementDiagnosticCount++
         if (trackpadScrollAccumulator.hasPending) {
             // The redraw and bridge round trip already used part of the frame.
-            scheduleTrackpadScrollFlush(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos))
+            scheduleTrackpadScrollFlush(elapsedMs)
         }
     }
 
@@ -420,16 +419,18 @@ class ExcalidrawFileEditor(
     }
 
     private fun updateTrackpadScrollTimerDelay() {
-        trackpadScrollTimer?.takeUnless(Timer::isRunning)?.let { timer ->
-            val delay = trackpadScrollFrameDelayMs()
-            timer.delay = delay
-            timer.initialDelay = delay
+        val timer = trackpadScrollTimer ?: return
+        val delay = trackpadScrollFrameDelayMs()
+        timer.delay = delay
+        timer.initialDelay = delay
+        // A one-shot timer can already be queued on the EDT when isRunning turns false.
+        if (trackpadScrollAccumulator.hasSplitPan && trackpadScrollAccumulator.inFlightSequence == null) {
+            timer.restart()
         }
     }
 
-    private fun trackpadScrollFrameDelayMs(): Int = activeDisplayRefreshRate
-        ?.let { ceil(1_000.0 / it).toInt().coerceAtLeast(1) }
-        ?: 0
+    private fun trackpadScrollFrameDelayMs(): Int =
+        trackpadFrameDelayMs(activeDisplayRefreshRate, trackpadScrollAccumulator.hasSplitPan)
 
     private fun sendTrackpadScrollToFrontend(dispatch: TrackpadScrollDispatch) {
         val sourceEvent = pendingTrackpadWheelEvent ?: run {

@@ -6,6 +6,14 @@ import kotlin.math.ceil
 // Keep ordinary trackpad samples together and bound the tail of a large flick.
 private const val PAN_STEP_PX = 64.0
 private const val MAX_PAN_STEPS = 3
+private const val FALLBACK_REFRESH_HZ = 60
+private const val SLOW_FRAME_MS = 34L // Two frame intervals at 60 Hz.
+
+internal fun trackpadFrameDelayMs(refreshRate: Int?, splitPan: Boolean): Int {
+    // Some displays report no refresh rate. Avoid stacking split steps in a single frame.
+    val rate = refreshRate ?: if (splitPan) FALLBACK_REFRESH_HZ else return 0
+    return ceil(1_000.0 / rate).toInt().coerceAtLeast(1)
+}
 
 internal data class TrackpadScrollDispatch(
     val sequence: Long,
@@ -26,6 +34,12 @@ internal class TrackpadScrollAccumulator {
     val hasPending: Boolean
         get() = pendingDeltaX != 0.0 || pendingDeltaY != 0.0
 
+    val hasSplitPan: Boolean
+        get() = panStepsRemaining > 0
+
+    private val distance: Double
+        get() = maxOf(abs(pendingDeltaX), abs(pendingDeltaY))
+
     // If the pointer moved, return any previous batch for delivery at its original position.
     fun add(
         deltaX: Double,
@@ -42,7 +56,6 @@ internal class TrackpadScrollAccumulator {
         val previous = if (pointerMoved && hasPending) finishGesture() else null
         pendingDeltaX += deltaX
         pendingDeltaY += deltaY
-        val distance = maxOf(abs(pendingDeltaX), abs(pendingDeltaY))
         panStepsRemaining = when {
             isZoom -> 0
             distance > PAN_STEP_PX -> ceil(distance / PAN_STEP_PX).toInt().coerceAtMost(MAX_PAN_STEPS)
@@ -80,10 +93,15 @@ internal class TrackpadScrollAccumulator {
         return dispatch
     }
 
-    fun acknowledge(sequence: Long): Boolean {
+    fun acknowledge(sequence: Long, elapsedMs: Long = 0, isWindows: Boolean = false): Boolean {
         if (sequence != inFlightSequence) return false
 
         inFlightSequence = null
+        // Slow Windows redraws make a long tail costly. Keep the last step
+        // marked as split so a reversal or zoom can still cancel it.
+        if (isWindows && elapsedMs >= SLOW_FRAME_MS && panStepsRemaining > 1) {
+            panStepsRemaining = if (distance <= 2 * PAN_STEP_PX) 1 else 2
+        }
         return true
     }
 
