@@ -51,7 +51,7 @@ declare global {
     intellijExcalidraw?: Bridge;
     excalidrawPlugin?: {
       loadFile: (contents: string, preferredTheme: Theme, revision: number, format?: DrawingFormat) => Promise<void>;
-      flushAndSave: (requestId?: string) => Promise<void>;
+      flushAndSave: (requestId?: string, resend?: boolean) => Promise<void>;
       saveError: (message: string) => void;
       beginMagnification: (viewportX: number, viewportY: number) => void;
       magnify: (scale: number) => void;
@@ -428,13 +428,13 @@ function App() {
           console.error("Failed to load drawing", error);
         }
       },
-      async flushAndSave(requestId = "") {
+      async flushAndSave(requestId = "", resend = false) {
         try {
           persistenceScheduler.current?.cancel();
           if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
             const snapshot = currentSnapshot();
             const bridge = window.intellijExcalidraw;
-            if (bridge && sceneId.current && isUnchanged(snapshot)) {
+            if (!resend && bridge && sceneId.current && isUnchanged(snapshot)) {
               // The IDE still has to flush any pending document write and complete the request.
               bridge.saveCurrentDocument(`${requestId}\n${sceneId.current}`);
               return;

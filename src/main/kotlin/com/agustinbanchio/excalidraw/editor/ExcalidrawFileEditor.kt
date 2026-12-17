@@ -508,7 +508,8 @@ class ExcalidrawFileEditor(
                 val sceneId = payload.substringAfter('\n', "")
                 val pending = pendingSceneUpdate
                 if (sceneId != (pending?.id ?: appliedSceneId)) {
-                    finishSave(requestId, "The drawing changed or was not fully received. Retry saving.")
+                    // An earlier transfer can still be queued behind a close dialog, so ask for the whole scene.
+                    executeJavaScript("window.excalidrawPlugin?.flushAndSave(${requestId.toJavaScriptStringLiteral()}, true);")
                     return@runOnEdt
                 }
                 // A debounced JSON update may still be waiting for its document write.

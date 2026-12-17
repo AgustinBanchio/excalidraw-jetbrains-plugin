@@ -84,6 +84,16 @@ try {
   await page.waitForFunction(() => window.testBridge.updates.length > 2);
   assert.equal((await savedIds()).length, 2);
   await checkUnchangedSave(await page.evaluate(() => window.testBridge.updates.at(-1).id));
+  const resent = await page.evaluate(async () => {
+    const count = window.testBridge.updates.length;
+    await window.excalidrawPlugin.flushAndSave("resend", true);
+    return {
+      saves: window.testBridge.updates.slice(count).map(update => update.save),
+      finished: window.testBridge.saves.at(-1)
+    };
+  });
+  assert.deepEqual(resent, { saves: ["1"], finished: "resend\n" }, "The IDE can request an unchanged scene in full");
+  assert.equal((await savedIds()).length, 2);
   await page.evaluate(async () => {
     window.excalidrawPlugin.saveError("Document write failed");
     await window.excalidrawPlugin.flushAndSave("retry");
