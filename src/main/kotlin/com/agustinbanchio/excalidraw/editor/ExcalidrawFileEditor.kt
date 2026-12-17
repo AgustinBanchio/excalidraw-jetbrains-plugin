@@ -64,6 +64,10 @@ import java.awt.DisplayMode
 import java.awt.Point
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
+import java.awt.event.KeyAdapter
+import java.awt.event.KeyEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import java.awt.event.MouseWheelListener
 import java.beans.PropertyChangeListener
@@ -138,6 +142,7 @@ class ExcalidrawFileEditor(
     private val scrollAppliedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val frontendResourceHandler = ExcalidrawResourceRequestHandler()
     private val sceneUpdateAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
+    @Volatile private var lastBrowserInputNanos: Long? = null
     private var disposed = false
     private var frontendReady = false
     private var frontendDirty = false
@@ -184,6 +189,7 @@ class ExcalidrawFileEditor(
     init {
         setupOffScreenRendering()
         setupTrackpadGestures()
+        setupBrowserInputTracking()
         setupJsBridge()
         setupDocumentListener()
         setupSaveListeners()
@@ -767,6 +773,7 @@ class ExcalidrawFileEditor(
                     // Bridge callbacks must run inside this progress dialog's
                     // modality. ModalityState.any() is not safe for document writes.
                     saveModality = ProgressManager.getInstance().progressIndicator.modalityState
+                    waitForBrowserInput()
                     val completed = CompletableFuture<Unit>()
                     runOnEdt {
                         requestFrontendSave().whenComplete { _, error ->
@@ -780,6 +787,23 @@ class ExcalidrawFileEditor(
             saveModality = null
         }
         return failure.get()
+    }
+
+    private fun setupBrowserInputTracking() {
+        val component = browser.browserComponent ?: return
+        component.addKeyListener(object : KeyAdapter() {
+            override fun keyPressed(event: KeyEvent) { lastBrowserInputNanos = System.nanoTime() }
+        })
+        component.addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(event: MouseEvent) { lastBrowserInputNanos = System.nanoTime() }
+            override fun mouseReleased(event: MouseEvent) { lastBrowserInputNanos = System.nanoTime() }
+        })
+    }
+
+    // JCEF queues input but runs scripts straight away, so a save can overtake the last key press or click.
+    private fun waitForBrowserInput() {
+        val lastInput = lastBrowserInputNanos ?: return
+        if (System.nanoTime() - lastInput < RECENT_INPUT_NS) Thread.sleep(INPUT_SETTLE_MS)
     }
 
     private fun confirmDiscard(failure: Throwable): Boolean {
@@ -1151,6 +1175,8 @@ class ExcalidrawFileEditor(
 
     private companion object {
         private const val SCENE_UPDATE_DELAY_MS = 250
+        private const val RECENT_INPUT_NS = 1_000_000_000L
+        private const val INPUT_SETTLE_MS = 150L
         private const val TOUCH_SCROLL_BEGIN = 2
         private const val TOUCH_SCROLL_END = 4
         private const val TRACKPAD_STREAM_CONTINUATION_MS = 250L
