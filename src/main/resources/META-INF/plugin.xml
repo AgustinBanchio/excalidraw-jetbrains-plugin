@@ -49,6 +49,7 @@
             <li>Fix links to shapes and groups opening in the browser. They now move the canvas to the linked shape (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/16">#16</a>).</li>
             <li>Save All no longer processes the entire drawing when nothing has changed (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/15">#15</a>).</li>
             <li>Fix trackpad panning on macOS moving the canvas four times too far. It now follows your fingers, so it will feel slower than before (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/23">#23</a>).</li>
+            <li>Sharpen drawings sooner after zooming in on macOS (<a href="https://github.com/AgustinBanchio/excalidraw-jetbrains-plugin/issues/22">#22</a>).</li>
             <li>Thanks once more to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing these!</li>
         </ul>
     ]]></change-notes>
