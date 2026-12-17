@@ -82,7 +82,6 @@ import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.Timer
-import kotlin.math.ceil
 
 // Match JCEF's macOS pixels per unit for panning. Zoom and JBR touch events
 // use the plugin's original scale.
@@ -256,12 +255,11 @@ class ExcalidrawFileEditor(
             ?.displayMode
             ?.refreshRate
             ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN && it > 0 }
-            ?: return
         if (refreshRate == activeDisplayRefreshRate) return
 
         activeDisplayRefreshRate = refreshRate
         updateTrackpadScrollTimerDelay()
-        if (!adaptiveOsrFrameRateEnabled) return
+        if (!adaptiveOsrFrameRateEnabled || refreshRate == null) return
 
         try {
             browser.cefBrowser.setWindowlessFrameRate(refreshRate)
@@ -295,7 +293,13 @@ class ExcalidrawFileEditor(
                     event.preciseWheelRotation,
                     event.wheelRotation,
                 )
-            if (!isTouchScroll && !isHighResolutionStandardScroll) return@MouseWheelListener
+            val previous = pendingTrackpadWheelEvent
+            val isZoom = event.isZoomInput()
+            if (!isTouchScroll && !isHighResolutionStandardScroll) {
+                // JCEF handles ordinary wheel zoom, but it must not inherit a pending pan.
+                if (isZoom && previous?.isZoomInput() == false) finishTrackpadScroll(startingZoom = true)
+                return@MouseWheelListener
+            }
 
             if (nativeMagnificationViewport?.isMagnificationActive == true) {
                 event.consume()
@@ -306,11 +310,10 @@ class ExcalidrawFileEditor(
             if (!coalescedTrackpadScrollingEnabled) return@MouseWheelListener
 
             event.consume()
-            val previous = pendingTrackpadWheelEvent
             if (event.scrollType == TOUCH_SCROLL_BEGIN ||
-                (previous != null && previous.isZoomInput() != event.isZoomInput())
+                (previous != null && previous.isZoomInput() != isZoom)
             ) {
-                finishTrackpadScroll()
+                finishTrackpadScroll(startingZoom = isZoom)
             }
             lastTrackpadScrollEventAt = event.`when`
             if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
@@ -325,12 +328,15 @@ class ExcalidrawFileEditor(
             }
             if (!delta.isFinite() || delta == 0.0) return@MouseWheelListener
 
+            // JCEF hit-tests the pointer to distinguish a canvas pan from a sidebar scroll.
+            val pointerMoved = !isZoom && previous != null && (previous.x != event.x || previous.y != event.y)
+            trackpadScrollAccumulator.add(
+                deltaX = if (event.isShiftDown) delta else 0.0,
+                deltaY = if (event.isShiftDown) 0.0 else delta,
+                isZoom = isZoom,
+                pointerMoved = pointerMoved,
+            )?.let(::sendTrackpadScrollToFrontend)
             pendingTrackpadWheelEvent = event
-            if (event.isShiftDown) {
-                trackpadScrollAccumulator.add(delta, 0.0)
-            } else {
-                trackpadScrollAccumulator.add(0.0, delta)
-            }
             scheduleTrackpadScrollFlush()
         }
         browserComponent.addMouseWheelListener(trackpadWheelListener)
@@ -365,12 +371,13 @@ class ExcalidrawFileEditor(
     }
 
     private fun acknowledgeTrackpadScroll(sequence: Long) {
-        if (!trackpadScrollAccumulator.acknowledge(sequence)) return
+        val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos)
+        if (!trackpadScrollAccumulator.acknowledge(sequence, elapsedMs, SystemInfo.isWindows)) return
 
         scrollAcknowledgementDiagnosticCount++
         if (trackpadScrollAccumulator.hasPending) {
             // The redraw and bridge round trip already used part of the frame.
-            scheduleTrackpadScrollFlush(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos))
+            scheduleTrackpadScrollFlush(elapsedMs)
         }
     }
 
@@ -403,9 +410,9 @@ class ExcalidrawFileEditor(
 
     private fun MouseWheelEvent.isZoomInput() = isControlDown || isMetaDown
 
-    private fun finishTrackpadScroll() {
+    private fun finishTrackpadScroll(startingZoom: Boolean) {
         trackpadScrollTimer?.stop()
-        trackpadScrollAccumulator.finishGesture()?.let(::sendTrackpadScrollToFrontend)
+        trackpadScrollAccumulator.finishGesture(startingZoom)?.let(::sendTrackpadScrollToFrontend)
         pendingTrackpadWheelEvent = null
     }
 
@@ -418,16 +425,18 @@ class ExcalidrawFileEditor(
     }
 
     private fun updateTrackpadScrollTimerDelay() {
-        trackpadScrollTimer?.takeUnless(Timer::isRunning)?.let { timer ->
-            val delay = trackpadScrollFrameDelayMs()
-            timer.delay = delay
-            timer.initialDelay = delay
+        val timer = trackpadScrollTimer ?: return
+        val delay = trackpadScrollFrameDelayMs()
+        timer.delay = delay
+        timer.initialDelay = delay
+        // A one-shot timer can already be queued on the EDT when isRunning turns false.
+        if (trackpadScrollAccumulator.hasSplitPan && trackpadScrollAccumulator.inFlightSequence == null) {
+            timer.restart()
         }
     }
 
-    private fun trackpadScrollFrameDelayMs(): Int = activeDisplayRefreshRate
-        ?.let { ceil(1_000.0 / it).toInt().coerceAtLeast(1) }
-        ?: 0
+    private fun trackpadScrollFrameDelayMs(): Int =
+        trackpadFrameDelayMs(activeDisplayRefreshRate, trackpadScrollAccumulator.hasSplitPan)
 
     private fun sendTrackpadScrollToFrontend(dispatch: TrackpadScrollDispatch) {
         val sourceEvent = pendingTrackpadWheelEvent ?: run {
@@ -450,7 +459,7 @@ class ExcalidrawFileEditor(
     }
 
     private fun beginNativeMagnification(at: Point) {
-        finishTrackpadScroll()
+        finishTrackpadScroll(startingZoom = true)
         executeJavaScript("window.excalidrawPlugin?.beginMagnification(${at.x}, ${at.y});")
     }
 
@@ -471,7 +480,6 @@ class ExcalidrawFileEditor(
 
             ApplicationManager.getApplication().invokeLater {
                 frontendReady = true
-                cancelPendingTrackpadScroll()
                 pushDocumentToFrontend()
             }
             null
@@ -798,6 +806,7 @@ class ExcalidrawFileEditor(
 
     private fun pushDocumentToFrontend() {
         if (disposed || !isTrustedFrontend()) return
+        cancelPendingTrackpadScroll()
         appliedSceneId = documentRevision.toString()
         val text = document?.text ?: binaryDocument!!.encoded()
         val preferredTheme = ExcalidrawThemeSettings.getInstance().preferredTheme
