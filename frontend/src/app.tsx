@@ -15,6 +15,7 @@ import {
   type NativeMagnificationUpdate
 } from "./nativeMagnification";
 import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
+import { fillMissingKeyCode } from "./keyCode";
 import {
   EMPTY_SCENE,
   getTheme,
@@ -242,6 +243,7 @@ function isDrawingSurface(target: EventTarget | null): target is HTMLElement {
 
 function App() {
   const [initialData, setInitialData] = React.useState<Scene>(EMPTY_SCENE);
+  const [theme, setTheme] = React.useState<Theme>(getTheme(EMPTY_SCENE.appState));
   const [excalidrawApi, setExcalidrawApi] = React.useState<any>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
@@ -393,6 +395,7 @@ function App() {
           };
 
           setInitialData(nextData);
+          setTheme(getTheme(scene.appState));
           setLoadError(null);
           setSaveError(null);
           // The first undo should restore the loaded drawing, including after a reload.
@@ -554,6 +557,7 @@ function App() {
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      fillMissingKeyCode(event);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -595,7 +599,9 @@ function App() {
         </div>
       ) : (
         <Excalidraw
-          UIOptions={{ canvasActions: { saveToActiveFile: false } }}
+          // Without this prop, actions that don't return a theme (such as copying an object link) reset it to light.
+          theme={theme}
+          UIOptions={{ canvasActions: { saveToActiveFile: false, toggleTheme: true } }}
           initialData={initialData as any}
           libraryReturnUrl={`${window.location.origin}${window.location.pathname}`}
           validateEmbeddable={false}
@@ -617,6 +623,7 @@ function App() {
               window.intellijExcalidraw?.themeChanged(theme);
             }
             lastTheme.current = theme;
+            setTheme(theme);
 
             if (loadingScene.current || !lastSerialized.current) {
               return;
