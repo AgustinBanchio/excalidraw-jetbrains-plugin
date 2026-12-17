@@ -44,7 +44,7 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>0.2.20</h3>
+        <h3>0.2.20 - 2026-12-17</h3>
         <ul>
             <li>Fix links to shapes and groups opening in the browser. They now move the canvas to the linked shape.</li>
             <li>Save All no longer processes the entire drawing when nothing has changed.</li>
