@@ -31,7 +31,7 @@ type Bridge = {
   beginSceneTransfer: (payload: string) => void;
   appendSceneTransferChunk: (payload: string) => void;
   completeSceneTransfer: (payload: string) => void;
-  saveCurrentDocument: () => void;
+  saveCurrentDocument: (payload: string) => void;
   saveFinished: (payload: string) => void;
   sceneDirty: (payload: string) => void;
   themeChanged: (payload: Theme) => void;
@@ -82,7 +82,7 @@ function serializeScene(elements: readonly unknown[], appState: unknown, files: 
 
 function transmitSceneUpdate(bridge: Bridge | undefined, update: SceneUpdate, saveImmediately: boolean) {
   if (!bridge) {
-    return;
+    return null;
   }
 
   const transferId = `${update.revision}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
@@ -97,6 +97,7 @@ function transmitSceneUpdate(bridge: Bridge | undefined, update: SceneUpdate, sa
   }
 
   bridge.completeSceneTransfer(transferId);
+  return transferId;
 }
 
 function notifyWhenBridgeIsReady() {
@@ -252,6 +253,7 @@ function App() {
   const api = React.useRef<any>(null);
   const documentState = React.useRef(new EditorDocumentState());
   const lastSerialized = React.useRef<string>("");
+  const sceneId = React.useRef<string | null>(null);
   const matchesPersistedScene = React.useRef<ReturnType<typeof captureSceneRevision> | null>(null);
   const loadingTimer = React.useRef<number | undefined>(undefined);
   const loadingScene = React.useRef(false);
@@ -268,7 +270,7 @@ function App() {
   if (!filePersistence.current) {
     filePersistence.current = new FilePersistence(encodeDrawing, (update, save) => {
       documentState.current.updateScene(update.scene);
-      transmitSceneUpdate(window.intellijExcalidraw, update, save);
+      sceneId.current = transmitSceneUpdate(window.intellijExcalidraw, update, save);
     });
   }
 
@@ -278,12 +280,17 @@ function App() {
     files: api.current.getFiles()
   });
 
+  const isUnchanged = (snapshot: SceneSnapshot) => {
+    // An undo during an export still needs to be queued behind that export.
+    const { pending, failed } = persistenceActivity.current;
+    return !pending && !failed && matchesPersistedScene.current?.(snapshot);
+  };
+
   const persistSnapshot = async (snapshot: SceneSnapshot, saveImmediately: boolean) => {
     const update = documentState.current.currentUpdate();
     if (!update) return;
     const activity = persistenceActivity.current;
-    // An undo during an export still needs to be queued behind that export.
-    if (!saveImmediately && !activity.pending && !activity.failed && matchesPersistedScene.current?.(snapshot)) return;
+    if (!saveImmediately && isUnchanged(snapshot)) return;
 
     const serialized = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
     const matchesSnapshot = captureSceneRevision(snapshot);
@@ -377,6 +384,7 @@ function App() {
         persistenceScheduler.current?.cancel();
         loadingScene.current = true;
         lastSerialized.current = "";
+        sceneId.current = null;
         matchesPersistedScene.current = null;
         documentState.current.beginLoad(revision);
 
@@ -412,6 +420,7 @@ function App() {
               const isImage = format === "svg" ? contents.trimStart().startsWith("<") : contents.startsWith("iVBOR");
               if (format === "json" || isImage) {
                 filePersistence.current!.seed(lastSerialized.current, contents);
+                sceneId.current = String(revision);
                 matchesPersistedScene.current = captureSceneRevision(snapshot);
               }
             }
@@ -428,7 +437,14 @@ function App() {
         try {
           persistenceScheduler.current?.cancel();
           if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
-            await persistSnapshot(currentSnapshot(), true);
+            const snapshot = currentSnapshot();
+            const bridge = window.intellijExcalidraw;
+            if (bridge && sceneId.current && isUnchanged(snapshot)) {
+              // The IDE still has to flush any pending document write and complete the request.
+              bridge.saveCurrentDocument(`${requestId}\n${sceneId.current}`);
+              return;
+            }
+            await persistSnapshot(snapshot, true);
           }
           window.intellijExcalidraw?.saveFinished(`${requestId}\n`);
         } catch (error) {
@@ -438,6 +454,7 @@ function App() {
         }
       },
       saveError(message: string) {
+        if (message) sceneId.current = null;
         setSaveError(message || null);
       },
       beginMagnification(viewportX: number, viewportY: number) {

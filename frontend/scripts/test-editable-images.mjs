@@ -12,15 +12,20 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
-    window.testBridge = { transfers: {}, updates: [], saves: [], dirty: [] };
+    window.testBridge = { transfers: {}, updates: [], saves: [], dirty: [], documentSaves: [], serializations: 0 };
+    const stringify = JSON.stringify;
+    JSON.stringify = function (value, ...args) {
+      if (value?.type === "excalidraw" && Array.isArray(value.elements)) window.testBridge.serializations++;
+      return stringify.call(this, value, ...args);
+    };
     window.intellijExcalidraw = {
       ready() {}, themeChanged() {}, browseLibrary() {}, openExternalLink() {}, scrollApplied() {},
-      saveCurrentDocument() {},
+      saveCurrentDocument(payload) { window.testBridge.documentSaves.push(payload); },
       sceneDirty(revision) { window.testBridge.dirty.push(revision); },
       saveFinished(payload) { window.testBridge.saves.push(payload); },
       beginSceneTransfer(payload) {
         const [id, revision, save, chunks] = payload.split("\n");
-        window.testBridge.transfers[id] = { revision: Number(revision), save, chunks: Number(chunks), content: "" };
+        window.testBridge.transfers[id] = { id, revision: Number(revision), save, chunks: Number(chunks), content: "" };
       },
       appendSceneTransferChunk(payload) {
         const separator = payload.indexOf("\n");
@@ -41,6 +46,22 @@ try {
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => window.testBridge.dirty.length), 0, "Panning alone must skip persistence");
 
+  const checkUnchangedSave = async (sceneId) => {
+    const result = await page.evaluate(async () => {
+      const state = window.testBridge;
+      const before = [state.serializations, state.updates.length, state.saves.length, state.documentSaves.length];
+      await window.excalidrawPlugin.flushAndSave("save-all");
+      return {
+        serializations: state.serializations - before[0],
+        transfers: state.updates.length - before[1],
+        finished: state.saves.length - before[2],
+        requests: state.documentSaves.slice(before[3])
+      };
+    });
+    assert.deepEqual(result, { serializations: 0, transfers: 0, finished: 0, requests: ["save-all\n" + sceneId] });
+  };
+  await checkUnchangedSave("1");
+
   await page.getByTitle(/Rectangle/).click();
   await page.mouse.move(600, 300);
   await page.mouse.down();
@@ -52,12 +73,24 @@ try {
     JSON.parse(window.testBridge.updates.at(-1).content).elements.map(element => element.id)
   );
   assert.equal((await savedIds()).length, 2);
+  const firstTransfer = await page.evaluate(() => window.testBridge.updates.at(-1));
+  assert.equal(firstTransfer.save, "0");
+  await checkUnchangedSave(firstTransfer.id);
   await page.getByTestId("button-undo").click();
   await page.waitForFunction(() => window.testBridge.updates.length > 1);
   assert.deepEqual(await savedIds(), JSON.parse(drawing).elements.map(element => element.id));
   await page.getByTestId("button-redo").click();
   await page.waitForFunction(() => window.testBridge.updates.length > 2);
   assert.equal((await savedIds()).length, 2);
+  await checkUnchangedSave(await page.evaluate(() => window.testBridge.updates.at(-1).id));
+  await page.evaluate(async () => {
+    window.excalidrawPlugin.saveError("Document write failed");
+    await window.excalidrawPlugin.flushAndSave("retry");
+  });
+  assert.equal(await page.evaluate(() => window.testBridge.saves.at(-1)), "retry\n");
+  assert.equal(await page.evaluate(() => window.testBridge.updates.at(-1).save), "1");
+  assert.equal((await savedIds()).length, 2);
+  await checkUnchangedSave(await page.evaluate(() => window.testBridge.updates.at(-1).id));
   console.log("Panning skips persistence and preserves the first edit and its undo.");
 
   for (const format of ["svg", "png"]) {
@@ -99,7 +132,11 @@ try {
       await window.excalidrawPlugin.loadFile(contents, "light", format === "svg" ? 10 : 20, format);
     }, { contents, format });
     await page.waitForTimeout(250);
-    await page.evaluate(() => window.excalidrawPlugin.flushAndSave("unchanged"));
+    await checkUnchangedSave(format === "svg" ? "10" : "20");
+    await page.evaluate(async () => {
+      window.excalidrawPlugin.saveError("Retry with original bytes");
+      await window.excalidrawPlugin.flushAndSave("retry-image");
+    });
     const unedited = await page.evaluate(() => window.testBridge.updates.at(-1).content);
     assert.equal(unedited, contents, "An unchanged image should retain its original bytes");
     await page.getByTitle(/Rectangle/).click();
@@ -125,9 +162,9 @@ try {
     await page.mouse.down();
     await page.mouse.move(750, 490, { steps: 4 });
     await page.mouse.up();
-    await page.evaluate(() => { window.testBridge.saves = []; });
+    await page.evaluate(() => { window.testBridge.saves = []; window.testBridge.documentSaves = []; });
     await page.keyboard.press("Control+s");
-    await page.waitForFunction(() => window.testBridge.saves.length > 0);
+    await page.waitForFunction(() => window.testBridge.saves.length + window.testBridge.documentSaves.length > 0);
     const explicitSaveCount = await page.evaluate(async (format) => {
       const { decodeDrawing } = await import("/src/fileCodec.ts");
       const update = window.testBridge.updates.filter((item) => item.save === "1").at(-1);
@@ -146,14 +183,16 @@ try {
     const closeSave = await page.evaluate(async (format) => {
       const { decodeDrawing } = await import("/src/fileCodec.ts");
       window.testBridge.saves = [];
+      window.testBridge.documentSaves = [];
       await window.excalidrawPlugin.flushAndSave("close");
       const update = window.testBridge.updates.filter((item) => item.save === "1").at(-1);
       return {
-        acknowledgement: window.testBridge.saves.at(-1),
+        acknowledgement: window.testBridge.saves.at(-1) ?? window.testBridge.documentSaves.at(-1),
+        transferId: update.id,
         count: (await decodeDrawing(update.content, format, "light")).elements.length
       };
     }, format);
-    assert.equal(closeSave.acknowledgement, "close\n");
+    assert.ok(["close\n", "close\n" + closeSave.transferId].includes(closeSave.acknowledgement));
     assert.equal(closeSave.count, saved.oldCount + 3);
     console.log(`${format}: immediate close-save acknowledges only after exporting the latest shape.`);
   }
@@ -185,6 +224,24 @@ try {
   assert.ok(edgeCases.pngRejected);
   assert.ok(edgeCases.jsonUnchanged);
   assert.deepEqual(edgeCases.renamed, [0, 0]);
+  // An empty image or a renamed drawing has no image bytes to reuse yet.
+  for (const [index, format] of ["svg", "png"].entries()) {
+    for (const renamed of [false, true]) {
+      const revision = 30 + index * 2 + Number(renamed);
+      const input = !renamed ? "" : format === "png" ? Buffer.from(drawing).toString("base64") : drawing;
+      await page.evaluate(({ input, format, revision }) =>
+        window.excalidrawPlugin.loadFile(input, "light", revision, format), { input, format, revision });
+      await page.waitForTimeout(250);
+      const first = await page.evaluate(async () => {
+        await window.excalidrawPlugin.flushAndSave("convert");
+        return window.testBridge.updates.at(-1);
+      });
+      assert.equal(first.revision, revision);
+      assert.equal(first.save, "1");
+      assert.ok(format === "png" ? first.content.startsWith("iVBOR") : first.content.startsWith("<svg"));
+      await checkUnchangedSave(first.id);
+    }
+  }
   assert.deepEqual(errors, []);
   console.log("Empty and renamed drawings round-trip; ordinary images are rejected; JSON is unchanged; no browser errors.");
 } catch (error) {
