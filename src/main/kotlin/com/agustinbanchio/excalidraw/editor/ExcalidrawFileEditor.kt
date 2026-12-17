@@ -138,6 +138,8 @@ class ExcalidrawFileEditor(
     @Volatile
     private var saveModality: ModalityState? = null
     private var documentRevision = 1L
+    // The loaded revision or the last transfer successfully applied to this document.
+    private var appliedSceneId = documentRevision.toString()
     private var applyingFrontendScene = false
     @Volatile
     private var pendingSceneUpdate: PendingSceneUpdate? = null
@@ -498,12 +500,20 @@ class ExcalidrawFileEditor(
             null
         }
 
-        saveCurrentDocumentQuery.addHandler {
+        saveCurrentDocumentQuery.addHandler { payload ->
             if (!isTrustedFrontend()) return@addHandler null
 
             runOnEdt {
-                flushPendingFrontendScene(saveAfterUpdate = false)
-                saveDocument()
+                val requestId = payload.substringBefore('\n')
+                val sceneId = payload.substringAfter('\n', "")
+                val pending = pendingSceneUpdate
+                if (sceneId != (pending?.id ?: appliedSceneId)) {
+                    finishSave(requestId, "The drawing changed or was not fully received. Retry saving.")
+                    return@runOnEdt
+                }
+                // A debounced JSON update may still be waiting for its document write.
+                if (pending != null) flushPendingFrontendScene(saveAfterUpdate = true) else saveDocument()
+                finishSave(requestId, saveFailure.orEmpty())
             }
             null
         }
@@ -525,12 +535,7 @@ class ExcalidrawFileEditor(
             runOnEdt {
                 val requestId = payload.substringBefore('\n')
                 val error = payload.substringAfter('\n', "").ifBlank { saveFailure.orEmpty() }
-                val future = saveRequests.remove(requestId)
-                if (error.isBlank()) future?.complete(Unit)
-                else {
-                    reportSaveError(error)
-                    future?.completeExceptionally(IOException(error))
-                }
+                finishSave(requestId, error)
             }
             null
         }
@@ -707,6 +712,15 @@ class ExcalidrawFileEditor(
         return future
     }
 
+    private fun finishSave(requestId: String, error: String) {
+        val future = saveRequests.remove(requestId)
+        if (error.isBlank()) future?.complete(Unit)
+        else {
+            reportSaveError(error)
+            future?.completeExceptionally(IOException(error))
+        }
+    }
+
     internal fun saveBeforeClose(): Boolean {
         if (disposed || !frontendReady) return true
         return closeGuard.canClose()
@@ -762,7 +776,7 @@ class ExcalidrawFileEditor(
               beginSceneTransfer: function(payload) { ${beginSceneTransferQuery.inject("payload")} },
               appendSceneTransferChunk: function(payload) { ${appendSceneTransferChunkQuery.inject("payload")} },
               completeSceneTransfer: function(payload) { ${completeSceneTransferQuery.inject("payload")} },
-              saveCurrentDocument: function() { ${saveCurrentDocumentQuery.inject("''")} },
+              saveCurrentDocument: function(payload) { ${saveCurrentDocumentQuery.inject("payload")} },
               saveFinished: function(payload) { ${saveFinishedQuery.inject("payload")} },
               sceneDirty: function(payload) { ${sceneDirtyQuery.inject("payload")} },
               themeChanged: function(payload) { ${themeChangedQuery.inject("payload")} },
@@ -777,16 +791,12 @@ class ExcalidrawFileEditor(
 
     private fun pushDocumentToFrontend() {
         if (disposed || !isTrustedFrontend()) return
+        appliedSceneId = documentRevision.toString()
         val text = document?.text ?: binaryDocument!!.encoded()
         val preferredTheme = ExcalidrawThemeSettings.getInstance().preferredTheme
         executeJavaScript(
             "window.excalidrawPlugin?.loadFile(${text.toJavaScriptStringLiteral()}, ${preferredTheme.toJavaScriptStringLiteral()}, $documentRevision, ${format.bridgeName.toJavaScriptStringLiteral()});",
         )
-    }
-
-    private fun queueFrontendScene(encodedUpdate: String, saveImmediately: Boolean) {
-        val update = PendingSceneUpdate.decode(encodedUpdate) ?: return
-        queueFrontendScene(update, saveImmediately)
     }
 
     private fun queueFrontendScene(update: PendingSceneUpdate, saveImmediately: Boolean) {
@@ -820,7 +830,7 @@ class ExcalidrawFileEditor(
         pendingSceneUpdate = null
         if (update.revision != documentRevision) return
 
-        applyFrontendScene(update.scene, saveAfterUpdate)
+        applyFrontendScene(update, saveAfterUpdate)
     }
 
     private fun cancelPendingFrontendScene() {
@@ -861,13 +871,15 @@ class ExcalidrawFileEditor(
         }
 
         queueFrontendScene(
-            PendingSceneUpdate(transfer.revision, transfer.scene()),
+            PendingSceneUpdate(transfer.id, transfer.revision, transfer.scene()),
             transfer.saveImmediately,
         )
     }
 
-    private fun applyFrontendScene(payload: String, saveAfterUpdate: Boolean) {
+    private fun applyFrontendScene(update: PendingSceneUpdate, saveAfterUpdate: Boolean) {
+        val payload = update.scene
         if (payload == (document?.text ?: binaryDocument!!.encoded())) {
+            appliedSceneId = update.id
             if (saveAfterUpdate) saveDocument()
             return
         }
@@ -886,6 +898,7 @@ class ExcalidrawFileEditor(
             return
         }
 
+        appliedSceneId = update.id
         propertyChangeSupport.firePropertyChange(FileEditor.getPropModified(), null, isModified)
 
         if (saveAfterUpdate) {
@@ -1015,19 +1028,10 @@ class ExcalidrawFileEditor(
     }
 
     private data class PendingSceneUpdate(
+        val id: String,
         val revision: Long,
         val scene: String,
-    ) {
-        companion object {
-            fun decode(value: String): PendingSceneUpdate? {
-                val separator = value.indexOf('\n')
-                if (separator <= 0) return null
-
-                val revision = value.substring(0, separator).toLongOrNull() ?: return null
-                return PendingSceneUpdate(revision, value.substring(separator + 1))
-            }
-        }
-    }
+    )
 
     private data class IncomingSceneTransfer(
         val id: String,
