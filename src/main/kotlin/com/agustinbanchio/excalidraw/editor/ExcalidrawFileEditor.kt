@@ -27,6 +27,7 @@ import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.UserDataHolderBase
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
@@ -152,6 +153,14 @@ class ExcalidrawFileEditor(
     private var trackpadScrollTimer: Timer? = null
     private var trackpadDispatchNanos = 0L
     private val trackpadScrollAccumulator = TrackpadScrollAccumulator()
+    private val fractionalWheelPan = when {
+        !browser.isOffScreenRendering || !coalescedTrackpadScrollingEnabled -> null
+        SystemInfo.isWindows -> FractionalWheelPan.windows()
+        SystemInfo.isLinux -> FractionalWheelPan.linux(
+            Registry.intValue("ide.browser.jcef.osr.wheelRotation.factor", 0),
+        )
+        else -> null
+    }
     private val highResolutionWheelDetector = HighResolutionWheelStreamDetector(TRACKPAD_STREAM_CONTINUATION_MS)
     private var pendingTrackpadWheelEvent: MouseWheelEvent? = null
     private var lastTrackpadScrollEventAt: Long? = null
@@ -276,28 +285,39 @@ class ExcalidrawFileEditor(
         trackpadWheelListener = MouseWheelListener { event ->
             recordWheelEventForDiagnostics(event)
 
+            if (coalescedTrackpadScrollingEnabled && (SystemInfo.isLinux || SystemInfo.isWindows) &&
+                event.isEmptyWheelSample()
+            ) {
+                event.consume()
+                return@MouseWheelListener
+            }
+
             if (
                 lastTrackpadScrollEventAt?.let { event.`when` - it > TRACKPAD_STREAM_RESET_GAP_MS } == true
             ) {
                 cancelPendingTrackpadScroll()
             }
 
-            // JBR uses the otherwise undefined scroll types 2..4 for some touch-scroll
-            // streams. macOS can instead report trackpads as fractional standard wheel
-            // events, so identify those without intercepting ordinary integer mouse wheels.
+            // JBR touch streams use types 2..4. Windows and Linux touchpads can instead
+            // alternate fractional Shift (horizontal) and unmodified (vertical) wheel events.
+            val previous = pendingTrackpadWheelEvent
+            val isZoom = event.isZoomInput()
             val isTouchScroll = event.scrollType in TOUCH_SCROLL_BEGIN..TOUCH_SCROLL_END
-            val isHighResolutionStandardScroll = event.scrollType <= MouseWheelEvent.WHEEL_BLOCK_SCROLL &&
-                SystemInfo.isMac &&
+            val wheelDelta = fractionalWheelPan?.delta(event, previous)
+            val macTrackpad = SystemInfo.isMac && event.scrollType <= MouseWheelEvent.WHEEL_BLOCK_SCROLL &&
                 highResolutionWheelDetector.isHighResolutionStream(
                     event.`when`,
                     event.preciseWheelRotation,
                     event.wheelRotation,
                 )
-            val previous = pendingTrackpadWheelEvent
-            val isZoom = event.isZoomInput()
-            if (!isTouchScroll && !isHighResolutionStandardScroll) {
-                // JCEF handles ordinary wheel zoom, but it must not inherit a pending pan.
-                if (isZoom && previous?.isZoomInput() == false) finishTrackpadScroll(startingZoom = true)
+            if (!isTouchScroll && !macTrackpad && wheelDelta == null) {
+                // Finish the old batch before returning the next wheel event to JCEF.
+                if (isZoom && previous?.isZoomInput() == false) {
+                    finishTrackpadScroll(startingZoom = true)
+                } else if (isWaitingForPanAxis()) {
+                    fractionalWheelPan?.cancelReversedPan(event, trackpadScrollAccumulator)
+                    finishTrackpadScroll(startingZoom = false)
+                }
                 return@MouseWheelListener
             }
 
@@ -316,11 +336,11 @@ class ExcalidrawFileEditor(
                 finishTrackpadScroll(startingZoom = isZoom)
             }
             lastTrackpadScrollEventAt = event.`when`
-            if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
+            if (!isTouchScroll) adaptedStandardWheelDiagnosticCount++
 
             val scrollAmount = if (isTouchScroll) event.scrollAmount.coerceAtLeast(1) else 1
-            val factor = trackpadWheelFactor(event.scrollType, SystemInfo.isMac, event.isZoomInput())
-            var delta = event.preciseWheelRotation * scrollAmount * factor
+            val factor = trackpadWheelFactor(event.scrollType, SystemInfo.isMac, isZoom)
+            var delta = wheelDelta ?: (event.preciseWheelRotation * scrollAmount * factor)
             // Standard macOS wheel events already reflect the system's natural-scrolling
             // preference. Only JBR's synthetic touch-scroll events use the opposite sign.
             if (isTouchScroll && (SystemInfo.isLinux || SystemInfo.isMac)) {
@@ -430,13 +450,25 @@ class ExcalidrawFileEditor(
         timer.delay = delay
         timer.initialDelay = delay
         // A one-shot timer can already be queued on the EDT when isRunning turns false.
-        if (trackpadScrollAccumulator.hasSplitPan && trackpadScrollAccumulator.inFlightSequence == null) {
+        if (trackpadScrollAccumulator.inFlightSequence == null && trackpadScrollAccumulator.hasPending &&
+            (trackpadScrollAccumulator.hasSplitPan || isWaitingForPanAxis())
+        ) {
             timer.restart()
         }
     }
 
-    private fun trackpadScrollFrameDelayMs(): Int =
-        trackpadFrameDelayMs(activeDisplayRefreshRate, trackpadScrollAccumulator.hasSplitPan)
+    private fun isWaitingForPanAxis(): Boolean {
+        val event = pendingTrackpadWheelEvent ?: return false
+        if (event.scrollType == MouseWheelEvent.WHEEL_UNIT_SCROLL) return fractionalWheelPan != null
+        // Linux can also send the two axes as separate JBR touch updates.
+        return SystemInfo.isLinux && event.scrollType in TOUCH_SCROLL_BEGIN..TOUCH_SCROLL_END && !event.isZoomInput()
+    }
+
+    private fun trackpadScrollFrameDelayMs(): Int = trackpadFrameDelayMs(
+        activeDisplayRefreshRate,
+        trackpadScrollAccumulator.hasSplitPan,
+        waitForAxis = isWaitingForPanAxis(),
+    )
 
     private fun sendTrackpadScrollToFrontend(dispatch: TrackpadScrollDispatch) {
         val sourceEvent = pendingTrackpadWheelEvent ?: run {

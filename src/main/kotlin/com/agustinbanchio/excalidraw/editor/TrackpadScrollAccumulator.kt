@@ -9,9 +9,9 @@ private const val MAX_PAN_STEPS = 3
 private const val FALLBACK_REFRESH_HZ = 60
 private const val SLOW_FRAME_MS = 34L // Two frame intervals at 60 Hz.
 
-internal fun trackpadFrameDelayMs(refreshRate: Int?, splitPan: Boolean): Int {
-    // Some displays report no refresh rate. Avoid stacking split steps in a single frame.
-    val rate = refreshRate ?: if (splitPan) FALLBACK_REFRESH_HZ else return 0
+internal fun trackpadFrameDelayMs(refreshRate: Int?, splitPan: Boolean, waitForAxis: Boolean = false): Int {
+    // With no display rate, still allow a frame for the second axis or the next split step.
+    val rate = refreshRate ?: if (splitPan || waitForAxis) FALLBACK_REFRESH_HZ else return 0
     return ceil(1_000.0 / rate).toInt().coerceAtLeast(1)
 }
 
@@ -47,12 +47,7 @@ internal class TrackpadScrollAccumulator {
         isZoom: Boolean = false,
         pointerMoved: Boolean = false,
     ): TrackpadScrollDispatch? {
-        // A reversal supersedes undelivered pan steps on that axis only.
-        if (panStepsRemaining > 0) {
-            if (pendingDeltaX * deltaX < 0) pendingDeltaX = 0.0
-            if (pendingDeltaY * deltaY < 0) pendingDeltaY = 0.0
-            if (!hasPending) panStepsRemaining = 0
-        }
+        cancelReversedPan(deltaX, deltaY)
         val previous = if (pointerMoved && hasPending) finishGesture() else null
         pendingDeltaX += deltaX
         pendingDeltaY += deltaY
@@ -63,6 +58,15 @@ internal class TrackpadScrollAccumulator {
             else -> 0
         }
         return previous
+    }
+
+    // A reversal supersedes undelivered pan steps on that axis only, even when
+    // the next sample will be handled directly by JCEF.
+    fun cancelReversedPan(deltaX: Double, deltaY: Double) {
+        if (!hasSplitPan) return
+        if (pendingDeltaX * deltaX < 0) pendingDeltaX = 0.0
+        if (pendingDeltaY * deltaY < 0) pendingDeltaY = 0.0
+        if (!hasPending) panStepsRemaining = 0
     }
 
     fun dispatchIfIdle(): TrackpadScrollDispatch? {
