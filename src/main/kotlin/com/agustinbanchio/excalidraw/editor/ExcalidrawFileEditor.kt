@@ -3,6 +3,8 @@ package com.agustinbanchio.excalidraw.editor
 import com.agustinbanchio.excalidraw.settings.ExcalidrawThemeSettings
 import com.agustinbanchio.excalidraw.file.DrawingFormat
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.ui.UISettings
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.command.WriteCommandAction
@@ -27,18 +29,21 @@ import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.UserDataHolderBase
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.ui.JBColor
+import com.intellij.ui.JreHiDpiUtil
 import com.intellij.ui.components.Magnificator
 import com.intellij.ui.components.ZoomableViewport
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import com.intellij.util.Alarm
+import com.jetbrains.cef.JCefAppConfig
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.callback.CefBeforeDownloadCallback
@@ -83,6 +88,7 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.Timer
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 // Match JCEF's macOS pixels per unit for panning. Zoom and JBR touch events
 // use the plugin's original scale.
@@ -153,6 +159,15 @@ class ExcalidrawFileEditor(
     private var trackpadScrollTimer: Timer? = null
     private var trackpadDispatchNanos = 0L
     private val trackpadScrollAccumulator = TrackpadScrollAccumulator()
+    private val fractionalWheelPan = if (browser.isOffScreenRendering && coalescedTrackpadScrollingEnabled &&
+        (SystemInfo.isWindows || SystemInfo.isLinux)
+    ) {
+        FractionalWheelPan.create(
+            SystemInfo.isWindows,
+            ApplicationInfo.getInstance().build.baselineVersion,
+            Registry.intValue("ide.browser.jcef.osr.wheelRotation.factor", 0),
+        )
+    } else null
     private val highResolutionWheelDetector = HighResolutionWheelStreamDetector(TRACKPAD_STREAM_CONTINUATION_MS)
     private var pendingTrackpadWheelEvent: MouseWheelEvent? = null
     private var lastTrackpadScrollEventAt: Long? = null
@@ -256,12 +271,11 @@ class ExcalidrawFileEditor(
             ?.displayMode
             ?.refreshRate
             ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN && it > 0 }
-            ?: return
         if (refreshRate == activeDisplayRefreshRate) return
 
         activeDisplayRefreshRate = refreshRate
         updateTrackpadScrollTimerDelay()
-        if (!adaptiveOsrFrameRateEnabled) return
+        if (!adaptiveOsrFrameRateEnabled || refreshRate == null) return
 
         try {
             browser.cefBrowser.setWindowlessFrameRate(refreshRate)
@@ -295,7 +309,13 @@ class ExcalidrawFileEditor(
                     event.preciseWheelRotation,
                     event.wheelRotation,
                 )
-            if (!isTouchScroll && !isHighResolutionStandardScroll) return@MouseWheelListener
+            val wheelDelta = fractionalWheelPan?.delta(event)
+            if (!isTouchScroll && !isHighResolutionStandardScroll && wheelDelta == null) {
+                if (event.isZoomInput() && pendingTrackpadWheelEvent?.isZoomInput() == false &&
+                    event.preciseWheelRotation != 0.0
+                ) finishTrackpadScroll()
+                return@MouseWheelListener
+            }
 
             if (nativeMagnificationViewport?.isMagnificationActive == true) {
                 event.consume()
@@ -313,11 +333,11 @@ class ExcalidrawFileEditor(
                 finishTrackpadScroll()
             }
             lastTrackpadScrollEventAt = event.`when`
-            if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
+            if (isHighResolutionStandardScroll || wheelDelta != null) adaptedStandardWheelDiagnosticCount++
 
             val scrollAmount = if (isTouchScroll) event.scrollAmount.coerceAtLeast(1) else 1
             val factor = trackpadWheelFactor(event.scrollType, SystemInfo.isMac, event.isZoomInput())
-            var delta = event.preciseWheelRotation * scrollAmount * factor
+            var delta = wheelDelta ?: (event.preciseWheelRotation * scrollAmount * factor)
             // Standard macOS wheel events already reflect the system's natural-scrolling
             // preference. Only JBR's synthetic touch-scroll events use the opposite sign.
             if (isTouchScroll && (SystemInfo.isLinux || SystemInfo.isMac)) {
@@ -413,6 +433,7 @@ class ExcalidrawFileEditor(
         trackpadScrollTimer?.stop()
         trackpadScrollAccumulator.reset()
         highResolutionWheelDetector.reset()
+        fractionalWheelPan?.reset()
         pendingTrackpadWheelEvent = null
         lastTrackpadScrollEventAt = null
     }
@@ -427,7 +448,7 @@ class ExcalidrawFileEditor(
 
     private fun trackpadScrollFrameDelayMs(): Int = activeDisplayRefreshRate
         ?.let { ceil(1_000.0 / it).toInt().coerceAtLeast(1) }
-        ?: 0
+        ?: if (fractionalWheelPan != null && pendingTrackpadWheelEvent?.isZoomInput() == false) 17 else 0
 
     private fun sendTrackpadScrollToFrontend(dispatch: TrackpadScrollDispatch) {
         val sourceEvent = pendingTrackpadWheelEvent ?: run {
@@ -441,10 +462,15 @@ class ExcalidrawFileEditor(
             return
         }
 
+        // Match JCEF's hit testing in CSS coordinates, including IDE zoom.
+        val scale = UISettings.getInstance().currentIdeScale *
+            (if (JreHiDpiUtil.isJreHiDPIEnabled()) 1.0 else JCefAppConfig.getDeviceScaleFactor(sourceEvent.component))
+        val x = (sourceEvent.x / scale).roundToInt()
+        val y = (sourceEvent.y / scale).roundToInt()
         scrollDispatchDiagnosticCount++
         executeJavaScript(
             "window.excalidrawPlugin?.scroll(" +
-                "${dispatch.deltaX}, ${dispatch.deltaY}, ${sourceEvent.x}, ${sourceEvent.y}, " +
+                "${dispatch.deltaX}, ${dispatch.deltaY}, $x, $y, " +
                 "${sourceEvent.isZoomInput()}, ${dispatch.sequence});",
         )
     }
