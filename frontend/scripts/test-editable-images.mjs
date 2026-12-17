@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { testElementLinks } from "./test-element-links.mjs";
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
 await server.listen();
@@ -157,6 +158,8 @@ try {
     assert.equal(closeSave.count, saved.oldCount + 3);
     console.log(`${format}: immediate close-save acknowledges only after exporting the latest shape.`);
   }
+
+  await testElementLinks(page, drawing);
 
   const edgeCases = await page.evaluate(async () => {
     const { decodeDrawing, encodeDrawing, bytesToBase64 } = await import("/src/fileCodec.ts");

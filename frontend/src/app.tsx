@@ -1,7 +1,8 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
-import { CaptureUpdateAction, Excalidraw, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, isElementLink, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import { EditorDocumentState, type SceneUpdate } from "./documentState";
 import { decodeDrawing, encodeDrawing, type DrawingFormat } from "./fileCodec";
@@ -138,48 +139,42 @@ function useLibraryBrowserNavigation() {
   }, []);
 }
 
-function openExternalLink(url: string) {
-  try {
-    const parsed = new URL(url, window.location.href);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+function useLinkNavigation(api: React.RefObject<ExcalidrawImperativeAPI | null>) {
+  const openLink = React.useCallback((url: string, event: Event) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(url, window.location.href);
+    } catch {
+      event.preventDefault();
       return;
     }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+    const internal = parsed.origin === window.location.origin && isElementLink(parsed.href);
+    if (!internal && !/^https?:\/\//i.test(url)) return;
 
-    if (window.intellijExcalidraw?.openExternalLink) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (internal) {
+      // Excalidraw resolves both element and group IDs and reports missing targets.
+      api.current?.scrollToContent(parsed.href, { animate: false });
+    } else if (window.intellijExcalidraw?.openExternalLink) {
       window.intellijExcalidraw.openExternalLink(parsed.href);
     } else {
       window.open(parsed.href, "_blank", "noopener,noreferrer");
     }
-  } catch {
-    // Ignore malformed or unsupported links.
-  }
-}
+  }, [api]);
 
-function useExternalLinkNavigation() {
   React.useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || anchor.matches(".library-menu-browse-button")) {
-        return;
-      }
-
-      try {
-        const parsed = new URL(anchor.href, window.location.href);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        openExternalLink(parsed.href);
-      } catch {
-        event.preventDefault();
-      }
+      if (anchor && !anchor.matches(".library-menu-browse-button")) openLink(anchor.href, event);
     };
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [openLink]);
+
+  return openLink;
 }
 
 function addHelpDialogAttribution() {
@@ -362,7 +357,7 @@ function App() {
   };
 
   useLibraryBrowserNavigation();
-  useExternalLinkNavigation();
+  const openLink = useLinkNavigation(api);
   useHelpDialogAttribution();
   useHandleLibrary({ excalidrawAPI: excalidrawApi });
 
@@ -588,12 +583,8 @@ function App() {
           libraryReturnUrl={`${window.location.origin}${window.location.pathname}`}
           validateEmbeddable={false}
           renderEmbeddable={() => null}
-          onLinkOpen={(element: unknown, event: Event) => {
-            const link = (element as { link?: unknown }).link;
-            if (typeof link === "string" && /^https?:\/\//i.test(link)) {
-              event.preventDefault();
-              openExternalLink(link);
-            }
+          onLinkOpen={({ link }, event) => {
+            if (link) openLink(link, event);
           }}
           excalidrawAPI={(nextApi: any) => {
             api.current = nextApi;
