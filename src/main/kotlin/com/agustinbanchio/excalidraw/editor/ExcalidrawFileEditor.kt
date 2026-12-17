@@ -84,6 +84,11 @@ import javax.swing.JPanel
 import javax.swing.Timer
 import kotlin.math.ceil
 
+// Match JCEF's macOS pixels per unit for panning. Zoom and JBR touch events
+// use the plugin's original scale.
+internal fun trackpadWheelFactor(scrollType: Int, isMac: Boolean, isZoom: Boolean): Double =
+    if (isMac && scrollType == MouseWheelEvent.WHEEL_UNIT_SCROLL && !isZoom) 10.0 else 40.0
+
 class ExcalidrawFileEditor(
     private val project: Project,
     private val virtualFile: VirtualFile,
@@ -311,7 +316,8 @@ class ExcalidrawFileEditor(
             if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
 
             val scrollAmount = if (isTouchScroll) event.scrollAmount.coerceAtLeast(1) else 1
-            var delta = event.preciseWheelRotation * scrollAmount * OSR_TRACKPAD_WHEEL_FACTOR
+            val factor = trackpadWheelFactor(event.scrollType, SystemInfo.isMac, event.isZoomInput())
+            var delta = event.preciseWheelRotation * scrollAmount * factor
             // Standard macOS wheel events already reflect the system's natural-scrolling
             // preference. Only JBR's synthetic touch-scroll events use the opposite sign.
             if (isTouchScroll && (SystemInfo.isLinux || SystemInfo.isMac)) {
@@ -1121,7 +1127,6 @@ class ExcalidrawFileEditor(
         private const val SCENE_UPDATE_DELAY_MS = 250
         private const val TOUCH_SCROLL_BEGIN = 2
         private const val TOUCH_SCROLL_END = 4
-        private const val OSR_TRACKPAD_WHEEL_FACTOR = 40.0
         private const val TRACKPAD_STREAM_CONTINUATION_MS = 250L
         private const val TRACKPAD_STREAM_RESET_GAP_MS = 500L
         private const val WHEEL_DIAGNOSTICS_INTERVAL_NS = 1_000_000_000L
