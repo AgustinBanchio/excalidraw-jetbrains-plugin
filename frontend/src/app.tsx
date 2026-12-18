@@ -1,7 +1,8 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
-import { CaptureUpdateAction, Excalidraw, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, isElementLink, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import { EditorDocumentState, type SceneUpdate } from "./documentState";
 import { decodeDrawing, encodeDrawing, type DrawingFormat } from "./fileCodec";
@@ -24,6 +25,7 @@ import {
   type NativeMagnificationUpdate
 } from "./nativeMagnification";
 import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
+import { fillMissingKeyCode } from "./keyCode";
 import {
   EMPTY_SCENE,
   getTheme,
@@ -41,7 +43,7 @@ type Bridge = {
   beginSceneTransfer: (payload: string) => void;
   appendSceneTransferChunk: (payload: string) => void;
   completeSceneTransfer: (payload: string) => void;
-  saveCurrentDocument: () => void;
+  saveCurrentDocument: (payload: string) => void;
   saveFinished: (payload: string) => void;
   sceneDirty: (payload: string) => void;
   themeChanged: (payload: Theme) => void;
@@ -66,7 +68,7 @@ declare global {
         format?: DrawingFormat,
         locale?: Locale
       ) => Promise<void>;
-      flushAndSave: (requestId?: string) => Promise<void>;
+      flushAndSave: (requestId?: string, resend?: boolean) => Promise<void>;
       saveError: (message: string) => void;
       setLocale: (locale: Locale) => void;
       beginMagnification: (viewportX: number, viewportY: number) => void;
@@ -117,7 +119,7 @@ function serializeScene(elements: readonly unknown[], appState: unknown, files: 
 
 function transmitSceneUpdate(bridge: Bridge | undefined, update: SceneUpdate, saveImmediately: boolean) {
   if (!bridge) {
-    return;
+    return null;
   }
 
   const transferId = `${update.revision}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
@@ -132,6 +134,7 @@ function transmitSceneUpdate(bridge: Bridge | undefined, update: SceneUpdate, sa
   }
 
   bridge.completeSceneTransfer(transferId);
+  return transferId;
 }
 
 function notifyWhenBridgeIsReady() {
@@ -173,48 +176,42 @@ function useLibraryBrowserNavigation() {
   }, []);
 }
 
-function openExternalLink(url: string) {
-  try {
-    const parsed = new URL(url, window.location.href);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+function useLinkNavigation(api: React.RefObject<ExcalidrawImperativeAPI | null>) {
+  const openLink = React.useCallback((url: string, event: Event) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(url, window.location.href);
+    } catch {
+      event.preventDefault();
       return;
     }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+    const internal = parsed.origin === window.location.origin && isElementLink(parsed.href);
+    if (!internal && !/^https?:\/\//i.test(url)) return;
 
-    if (window.intellijExcalidraw?.openExternalLink) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (internal) {
+      // Excalidraw resolves both element and group IDs and reports missing targets.
+      api.current?.scrollToContent(parsed.href, { animate: false });
+    } else if (window.intellijExcalidraw?.openExternalLink) {
       window.intellijExcalidraw.openExternalLink(parsed.href);
     } else {
       window.open(parsed.href, "_blank", "noopener,noreferrer");
     }
-  } catch {
-    // Ignore malformed or unsupported links.
-  }
-}
+  }, [api]);
 
-function useExternalLinkNavigation() {
   React.useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || anchor.matches(".library-menu-browse-button")) {
-        return;
-      }
-
-      try {
-        const parsed = new URL(anchor.href, window.location.href);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        openExternalLink(parsed.href);
-      } catch {
-        event.preventDefault();
-      }
+      if (anchor && !anchor.matches(".library-menu-browse-button")) openLink(anchor.href, event);
     };
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [openLink]);
+
+  return openLink;
 }
 
 function addHelpDialogAttribution() {
@@ -282,12 +279,14 @@ function isDrawingSurface(target: EventTarget | null): target is HTMLElement {
 function App() {
   const locale = React.useSyncExternalStore(subscribeLocale, getLocale, getLocale);
   const [initialData, setInitialData] = React.useState<Scene>(EMPTY_SCENE);
+  const [theme, setTheme] = React.useState<Theme>(getTheme(EMPTY_SCENE.appState));
   const [excalidrawApi, setExcalidrawApi] = React.useState<any>(null);
   const [loadError, setLoadError] = React.useState<DisplayError | null>(null);
   const [saveError, setSaveError] = React.useState<DisplayError | null>(null);
   const api = React.useRef<any>(null);
   const documentState = React.useRef(new EditorDocumentState());
   const lastSerialized = React.useRef<string>("");
+  const sceneId = React.useRef<string | null>(null);
   const matchesPersistedScene = React.useRef<ReturnType<typeof captureSceneRevision> | null>(null);
   const loadingTimer = React.useRef<number | undefined>(undefined);
   const loadingScene = React.useRef(false);
@@ -304,7 +303,7 @@ function App() {
   if (!filePersistence.current) {
     filePersistence.current = new FilePersistence(encodeDrawing, (update, save) => {
       documentState.current.updateScene(update.scene);
-      transmitSceneUpdate(window.intellijExcalidraw, update, save);
+      sceneId.current = transmitSceneUpdate(window.intellijExcalidraw, update, save);
     });
   }
 
@@ -314,12 +313,17 @@ function App() {
     files: api.current.getFiles()
   });
 
+  const isUnchanged = (snapshot: SceneSnapshot) => {
+    // An undo during an export still needs to be queued behind that export.
+    const { pending, failed } = persistenceActivity.current;
+    return !pending && !failed && matchesPersistedScene.current?.(snapshot);
+  };
+
   const persistSnapshot = async (snapshot: SceneSnapshot, saveImmediately: boolean) => {
     const update = documentState.current.currentUpdate();
     if (!update) return;
     const activity = persistenceActivity.current;
-    // An undo during an export still needs to be queued behind that export.
-    if (!saveImmediately && !activity.pending && !activity.failed && matchesPersistedScene.current?.(snapshot)) return;
+    if (!saveImmediately && isUnchanged(snapshot)) return;
 
     const serialized = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
     const matchesSnapshot = captureSceneRevision(snapshot);
@@ -360,7 +364,7 @@ function App() {
   const applyCachedZoom = (update: NativeMagnificationUpdate | null, currentZoom: number) => {
     if (!update || update.zoom.value === currentZoom) return;
 
-    zoomCache.hold();
+    zoomCache.hold(currentZoom, update.zoom.value);
     // The next input or gesture must see the viewport used by this frame.
     flushSync(() => api.current.updateScene({ appState: { ...update, shouldCacheIgnoreZoom: true } }));
   };
@@ -398,7 +402,7 @@ function App() {
   };
 
   useLibraryBrowserNavigation();
-  useExternalLinkNavigation();
+  const openLink = useLinkNavigation(api);
   useHelpDialogAttribution();
   useHandleLibrary({ excalidrawAPI: excalidrawApi });
 
@@ -420,6 +424,7 @@ function App() {
         persistenceScheduler.current?.cancel();
         loadingScene.current = true;
         lastSerialized.current = "";
+        sceneId.current = null;
         matchesPersistedScene.current = null;
         documentState.current.beginLoad(revision);
 
@@ -433,6 +438,7 @@ function App() {
           };
 
           setInitialData(nextData);
+          setTheme(getTheme(scene.appState));
           setLoadError(null);
           setSaveError(null);
           // The first undo should restore the loaded drawing, including after a reload.
@@ -455,6 +461,7 @@ function App() {
               const isImage = format === "svg" ? contents.trimStart().startsWith("<") : contents.startsWith("iVBOR");
               if (format === "json" || isImage) {
                 filePersistence.current!.seed(lastSerialized.current, contents);
+                sceneId.current = String(revision);
                 matchesPersistedScene.current = captureSceneRevision(snapshot);
               }
             }
@@ -467,11 +474,18 @@ function App() {
           console.error("Failed to load drawing", error);
         }
       },
-      async flushAndSave(requestId = "") {
+      async flushAndSave(requestId = "", resend = false) {
         try {
           persistenceScheduler.current?.cancel();
           if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
-            await persistSnapshot(currentSnapshot(), true);
+            const snapshot = currentSnapshot();
+            const bridge = window.intellijExcalidraw;
+            if (!resend && bridge && sceneId.current && isUnchanged(snapshot)) {
+              // The IDE still has to flush any pending document write and complete the request.
+              bridge.saveCurrentDocument(`${requestId}\n${sceneId.current}`);
+              return;
+            }
+            await persistSnapshot(snapshot, true);
           }
           window.intellijExcalidraw?.saveFinished(`${requestId}\n`);
         } catch (error) {
@@ -483,6 +497,7 @@ function App() {
         }
       },
       saveError(message: string) {
+        if (message) sceneId.current = null;
         setSaveError(message ? bridgeErrorToDisplay(message) : null);
       },
       setLocale(locale: Locale) {
@@ -590,6 +605,7 @@ function App() {
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      fillMissingKeyCode(event);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -633,17 +649,15 @@ function App() {
       ) : (
         <Excalidraw
           langCode={locale}
-          UIOptions={{ canvasActions: { saveToActiveFile: false } }}
+          // Without this prop, actions that don't return a theme (such as copying an object link) reset it to light.
+          theme={theme}
+          UIOptions={{ canvasActions: { saveToActiveFile: false, toggleTheme: true } }}
           initialData={initialData as any}
           libraryReturnUrl={`${window.location.origin}${window.location.pathname}`}
           validateEmbeddable={false}
           renderEmbeddable={() => null}
-          onLinkOpen={(element: unknown, event: Event) => {
-            const link = (element as { link?: unknown }).link;
-            if (typeof link === "string" && /^https?:\/\//i.test(link)) {
-              event.preventDefault();
-              openExternalLink(link);
-            }
+          onLinkOpen={({ link }, event) => {
+            if (link) openLink(link, event);
           }}
           excalidrawAPI={(nextApi: any) => {
             api.current = nextApi;
@@ -659,6 +673,7 @@ function App() {
               window.intellijExcalidraw?.themeChanged(theme);
             }
             lastTheme.current = theme;
+            setTheme(theme);
 
             if (loadingScene.current || !lastSerialized.current) {
               return;

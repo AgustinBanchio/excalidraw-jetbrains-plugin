@@ -6,6 +6,8 @@ import com.agustinbanchio.excalidraw.settings.ExcalidrawLocaleChangeListener
 import com.agustinbanchio.excalidraw.settings.ExcalidrawThemeSettings
 import com.agustinbanchio.excalidraw.file.DrawingFormat
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.ui.UISettings
+import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.command.WriteCommandAction
@@ -30,18 +32,21 @@ import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.UserDataHolderBase
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.ui.JBColor
+import com.intellij.ui.JreHiDpiUtil
 import com.intellij.ui.components.Magnificator
 import com.intellij.ui.components.ZoomableViewport
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import com.intellij.util.Alarm
+import com.jetbrains.cef.JCefAppConfig
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.callback.CefBeforeDownloadCallback
@@ -62,6 +67,10 @@ import java.awt.DisplayMode
 import java.awt.Point
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
+import java.awt.event.KeyAdapter
+import java.awt.event.KeyEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import java.awt.event.MouseWheelListener
 import java.beans.PropertyChangeListener
@@ -86,6 +95,12 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.Timer
 import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+// Match JCEF's macOS pixels per unit for panning. Zoom and JBR touch events
+// use the plugin's original scale.
+internal fun trackpadWheelFactor(scrollType: Int, isMac: Boolean, isZoom: Boolean): Double =
+    if (isMac && scrollType == MouseWheelEvent.WHEEL_UNIT_SCROLL && !isZoom) 10.0 else 40.0
 
 class ExcalidrawFileEditor(
     private val project: Project,
@@ -130,6 +145,7 @@ class ExcalidrawFileEditor(
     private val scrollAppliedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val frontendResourceHandler = ExcalidrawResourceRequestHandler()
     private val sceneUpdateAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
+    @Volatile private var lastBrowserInputNanos: Long? = null
     private var disposed = false
     private var frontendReady = false
     private var frontendDirty = false
@@ -141,6 +157,8 @@ class ExcalidrawFileEditor(
     @Volatile
     private var saveModality: ModalityState? = null
     private var documentRevision = 1L
+    // The loaded revision or the last transfer successfully applied to this document.
+    private var appliedSceneId = documentRevision.toString()
     private var applyingFrontendScene = false
     @Volatile
     private var pendingSceneUpdate: PendingSceneUpdate? = null
@@ -149,6 +167,15 @@ class ExcalidrawFileEditor(
     private var trackpadScrollTimer: Timer? = null
     private var trackpadDispatchNanos = 0L
     private val trackpadScrollAccumulator = TrackpadScrollAccumulator()
+    private val fractionalWheelPan = if (browser.isOffScreenRendering && coalescedTrackpadScrollingEnabled &&
+        (SystemInfo.isWindows || SystemInfo.isLinux)
+    ) {
+        FractionalWheelPan.create(
+            SystemInfo.isWindows,
+            ApplicationInfo.getInstance().build.baselineVersion,
+            Registry.intValue("ide.browser.jcef.osr.wheelRotation.factor", 0),
+        )
+    } else null
     private val highResolutionWheelDetector = HighResolutionWheelStreamDetector(TRACKPAD_STREAM_CONTINUATION_MS)
     private var pendingTrackpadWheelEvent: MouseWheelEvent? = null
     private var lastTrackpadScrollEventAt: Long? = null
@@ -165,6 +192,7 @@ class ExcalidrawFileEditor(
     init {
         setupOffScreenRendering()
         setupTrackpadGestures()
+        setupBrowserInputTracking()
         setupJsBridge()
         setupDocumentListener()
         setupSaveListeners()
@@ -254,12 +282,11 @@ class ExcalidrawFileEditor(
             ?.displayMode
             ?.refreshRate
             ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN && it > 0 }
-            ?: return
         if (refreshRate == activeDisplayRefreshRate) return
 
         activeDisplayRefreshRate = refreshRate
         updateTrackpadScrollTimerDelay()
-        if (!adaptiveOsrFrameRateEnabled) return
+        if (!adaptiveOsrFrameRateEnabled || refreshRate == null) return
 
         try {
             browser.cefBrowser.setWindowlessFrameRate(refreshRate)
@@ -293,7 +320,13 @@ class ExcalidrawFileEditor(
                     event.preciseWheelRotation,
                     event.wheelRotation,
                 )
-            if (!isTouchScroll && !isHighResolutionStandardScroll) return@MouseWheelListener
+            val wheelDelta = fractionalWheelPan?.delta(event)
+            if (!isTouchScroll && !isHighResolutionStandardScroll && wheelDelta == null) {
+                if (event.isZoomInput() && pendingTrackpadWheelEvent?.isZoomInput() == false &&
+                    event.preciseWheelRotation != 0.0
+                ) finishTrackpadScroll()
+                return@MouseWheelListener
+            }
 
             if (nativeMagnificationViewport?.isMagnificationActive == true) {
                 event.consume()
@@ -311,10 +344,11 @@ class ExcalidrawFileEditor(
                 finishTrackpadScroll()
             }
             lastTrackpadScrollEventAt = event.`when`
-            if (isHighResolutionStandardScroll) adaptedStandardWheelDiagnosticCount++
+            if (isHighResolutionStandardScroll || wheelDelta != null) adaptedStandardWheelDiagnosticCount++
 
             val scrollAmount = if (isTouchScroll) event.scrollAmount.coerceAtLeast(1) else 1
-            var delta = event.preciseWheelRotation * scrollAmount * OSR_TRACKPAD_WHEEL_FACTOR
+            val factor = trackpadWheelFactor(event.scrollType, SystemInfo.isMac, event.isZoomInput())
+            var delta = wheelDelta ?: (event.preciseWheelRotation * scrollAmount * factor)
             // Standard macOS wheel events already reflect the system's natural-scrolling
             // preference. Only JBR's synthetic touch-scroll events use the opposite sign.
             if (isTouchScroll && (SystemInfo.isLinux || SystemInfo.isMac)) {
@@ -410,6 +444,7 @@ class ExcalidrawFileEditor(
         trackpadScrollTimer?.stop()
         trackpadScrollAccumulator.reset()
         highResolutionWheelDetector.reset()
+        fractionalWheelPan?.reset()
         pendingTrackpadWheelEvent = null
         lastTrackpadScrollEventAt = null
     }
@@ -424,7 +459,7 @@ class ExcalidrawFileEditor(
 
     private fun trackpadScrollFrameDelayMs(): Int = activeDisplayRefreshRate
         ?.let { ceil(1_000.0 / it).toInt().coerceAtLeast(1) }
-        ?: 0
+        ?: if (fractionalWheelPan != null && pendingTrackpadWheelEvent?.isZoomInput() == false) 17 else 0
 
     private fun sendTrackpadScrollToFrontend(dispatch: TrackpadScrollDispatch) {
         val sourceEvent = pendingTrackpadWheelEvent ?: run {
@@ -438,10 +473,15 @@ class ExcalidrawFileEditor(
             return
         }
 
+        // Match JCEF's hit testing in CSS coordinates, including IDE zoom.
+        val scale = UISettings.getInstance().currentIdeScale *
+            (if (JreHiDpiUtil.isJreHiDPIEnabled()) 1.0 else JCefAppConfig.getDeviceScaleFactor(sourceEvent.component))
+        val x = (sourceEvent.x / scale).roundToInt()
+        val y = (sourceEvent.y / scale).roundToInt()
         scrollDispatchDiagnosticCount++
         executeJavaScript(
             "window.excalidrawPlugin?.scroll(" +
-                "${dispatch.deltaX}, ${dispatch.deltaY}, ${sourceEvent.x}, ${sourceEvent.y}, " +
+                "${dispatch.deltaX}, ${dispatch.deltaY}, $x, $y, " +
                 "${sourceEvent.isZoomInput()}, ${dispatch.sequence});",
         )
     }
@@ -503,12 +543,21 @@ class ExcalidrawFileEditor(
             null
         }
 
-        saveCurrentDocumentQuery.addHandler {
+        saveCurrentDocumentQuery.addHandler { payload ->
             if (!isTrustedFrontend()) return@addHandler null
 
             runOnEdt {
-                flushPendingFrontendScene(saveAfterUpdate = false)
-                saveDocument()
+                val requestId = payload.substringBefore('\n')
+                val sceneId = payload.substringAfter('\n', "")
+                val pending = pendingSceneUpdate
+                if (sceneId != (pending?.id ?: appliedSceneId)) {
+                    // An earlier transfer can still be queued behind a close dialog, so ask for the whole scene.
+                    executeJavaScript("window.excalidrawPlugin?.flushAndSave(${requestId.toJavaScriptStringLiteral()}, true);")
+                    return@runOnEdt
+                }
+                // A debounced JSON update may still be waiting for its document write.
+                if (pending != null) flushPendingFrontendScene(saveAfterUpdate = true) else saveDocument()
+                finishSave(requestId, saveFailure.orEmpty())
             }
             null
         }
@@ -530,12 +579,7 @@ class ExcalidrawFileEditor(
             runOnEdt {
                 val requestId = payload.substringBefore('\n')
                 val error = payload.substringAfter('\n', "").ifBlank { saveFailure.orEmpty() }
-                val future = saveRequests.remove(requestId)
-                if (error.isBlank()) future?.complete(Unit)
-                else {
-                    reportSaveError(error)
-                    future?.completeExceptionally(IOException(error))
-                }
+                finishSave(requestId, error)
             }
             null
         }
@@ -727,6 +771,15 @@ class ExcalidrawFileEditor(
         return future
     }
 
+    private fun finishSave(requestId: String, error: String) {
+        val future = saveRequests.remove(requestId)
+        if (error.isBlank()) future?.complete(Unit)
+        else {
+            reportSaveError(error)
+            future?.completeExceptionally(IOException(error))
+        }
+    }
+
     internal fun saveBeforeClose(): Boolean {
         if (disposed || !frontendReady) return true
         return closeGuard.canClose()
@@ -740,6 +793,7 @@ class ExcalidrawFileEditor(
                     // Bridge callbacks must run inside this progress dialog's
                     // modality. ModalityState.any() is not safe for document writes.
                     saveModality = ProgressManager.getInstance().progressIndicator.modalityState
+                    waitForBrowserInput()
                     val completed = CompletableFuture<Unit>()
                     runOnEdt {
                         requestFrontendSave().whenComplete { _, error ->
@@ -753,6 +807,23 @@ class ExcalidrawFileEditor(
             saveModality = null
         }
         return failure.get()
+    }
+
+    private fun setupBrowserInputTracking() {
+        val component = browser.browserComponent ?: return
+        component.addKeyListener(object : KeyAdapter() {
+            override fun keyPressed(event: KeyEvent) { lastBrowserInputNanos = System.nanoTime() }
+        })
+        component.addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(event: MouseEvent) { lastBrowserInputNanos = System.nanoTime() }
+            override fun mouseReleased(event: MouseEvent) { lastBrowserInputNanos = System.nanoTime() }
+        })
+    }
+
+    // JCEF queues input but runs scripts straight away, so a save can overtake the last key press or click.
+    private fun waitForBrowserInput() {
+        val lastInput = lastBrowserInputNanos ?: return
+        if (System.nanoTime() - lastInput < RECENT_INPUT_NS) Thread.sleep(INPUT_SETTLE_MS)
     }
 
     private fun confirmDiscard(failure: Throwable): Boolean {
@@ -788,7 +859,7 @@ class ExcalidrawFileEditor(
               beginSceneTransfer: function(payload) { ${beginSceneTransferQuery.inject("payload")} },
               appendSceneTransferChunk: function(payload) { ${appendSceneTransferChunkQuery.inject("payload")} },
               completeSceneTransfer: function(payload) { ${completeSceneTransferQuery.inject("payload")} },
-              saveCurrentDocument: function() { ${saveCurrentDocumentQuery.inject("''")} },
+              saveCurrentDocument: function(payload) { ${saveCurrentDocumentQuery.inject("payload")} },
               saveFinished: function(payload) { ${saveFinishedQuery.inject("payload")} },
               sceneDirty: function(payload) { ${sceneDirtyQuery.inject("payload")} },
               themeChanged: function(payload) { ${themeChangedQuery.inject("payload")} },
@@ -803,6 +874,7 @@ class ExcalidrawFileEditor(
 
     private fun pushDocumentToFrontend() {
         if (disposed || !isTrustedFrontend()) return
+        appliedSceneId = documentRevision.toString()
         val text = document?.text ?: binaryDocument!!.encoded()
         val preferredTheme = pluginSettings.preferredTheme
         val locale = pluginSettings.language.code
@@ -814,11 +886,6 @@ class ExcalidrawFileEditor(
                 "${format.bridgeName.toJavaScriptStringLiteral()}, " +
                 "${locale.toJavaScriptStringLiteral()});",
         )
-    }
-
-    private fun queueFrontendScene(encodedUpdate: String, saveImmediately: Boolean) {
-        val update = PendingSceneUpdate.decode(encodedUpdate) ?: return
-        queueFrontendScene(update, saveImmediately)
     }
 
     private fun queueFrontendScene(update: PendingSceneUpdate, saveImmediately: Boolean) {
@@ -852,7 +919,7 @@ class ExcalidrawFileEditor(
         pendingSceneUpdate = null
         if (update.revision != documentRevision) return
 
-        applyFrontendScene(update.scene, saveAfterUpdate)
+        applyFrontendScene(update, saveAfterUpdate)
     }
 
     private fun cancelPendingFrontendScene() {
@@ -893,13 +960,15 @@ class ExcalidrawFileEditor(
         }
 
         queueFrontendScene(
-            PendingSceneUpdate(transfer.revision, transfer.scene()),
+            PendingSceneUpdate(transfer.id, transfer.revision, transfer.scene()),
             transfer.saveImmediately,
         )
     }
 
-    private fun applyFrontendScene(payload: String, saveAfterUpdate: Boolean) {
+    private fun applyFrontendScene(update: PendingSceneUpdate, saveAfterUpdate: Boolean) {
+        val payload = update.scene
         if (payload == (document?.text ?: binaryDocument!!.encoded())) {
+            appliedSceneId = update.id
             if (saveAfterUpdate) saveDocument()
             return
         }
@@ -918,6 +987,7 @@ class ExcalidrawFileEditor(
             return
         }
 
+        appliedSceneId = update.id
         propertyChangeSupport.firePropertyChange(FileEditor.getPropModified(), null, isModified)
 
         if (saveAfterUpdate) {
@@ -1049,19 +1119,10 @@ class ExcalidrawFileEditor(
     }
 
     private data class PendingSceneUpdate(
+        val id: String,
         val revision: Long,
         val scene: String,
-    ) {
-        companion object {
-            fun decode(value: String): PendingSceneUpdate? {
-                val separator = value.indexOf('\n')
-                if (separator <= 0) return null
-
-                val revision = value.substring(0, separator).toLongOrNull() ?: return null
-                return PendingSceneUpdate(revision, value.substring(separator + 1))
-            }
-        }
-    }
+    )
 
     private data class IncomingSceneTransfer(
         val id: String,
@@ -1148,9 +1209,10 @@ class ExcalidrawFileEditor(
 
     private companion object {
         private const val SCENE_UPDATE_DELAY_MS = 250
+        private const val RECENT_INPUT_NS = 1_000_000_000L
+        private const val INPUT_SETTLE_MS = 150L
         private const val TOUCH_SCROLL_BEGIN = 2
         private const val TOUCH_SCROLL_END = 4
-        private const val OSR_TRACKPAD_WHEEL_FACTOR = 40.0
         private const val TRACKPAD_STREAM_CONTINUATION_MS = 250L
         private const val TRACKPAD_STREAM_RESET_GAP_MS = 500L
         private const val WHEEL_DIAGNOSTICS_INTERVAL_NS = 1_000_000_000L
