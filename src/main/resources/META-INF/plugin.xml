@@ -47,6 +47,9 @@
         <h3>0.2.21</h3>
         <ul>
             <li>The canvas now uses the IDE's language, with Excalidraw's own translations. Change it in Settings | Appearance & Behavior | System Settings | Language and Region.</li>
+            <li>Adding a library now closes the library browser and shows the new library on the canvas, like on excalidraw.com.</li>
+            <li>Links to other sites in the library browser now open in your browser instead of being blocked.</li>
+            <li>Rename the New menu entries for images to Excalidraw SVG and Excalidraw PNG.</li>
         </ul>
     ]]></change-notes>
 
@@ -85,12 +88,12 @@
     <actions>
         <action id="com.agustinbanchio.excalidraw.NewSvgFile"
                 class="com.agustinbanchio.excalidraw.actions.ExcalidrawNewSvgAction"
-                text="Excalidraw SVG Drawing" description="Create an editable SVG drawing" icon="/icons/excalidraw.svg">
+                text="Excalidraw SVG" description="Create an editable SVG drawing" icon="/icons/excalidraw.svg">
             <add-to-group group-id="NewGroup" anchor="after" relative-to-action="com.agustinbanchio.excalidraw.NewFile"/>
         </action>
         <action id="com.agustinbanchio.excalidraw.NewPngFile"
                 class="com.agustinbanchio.excalidraw.actions.ExcalidrawNewPngAction"
-                text="Excalidraw PNG Drawing" description="Create an editable PNG drawing" icon="/icons/excalidraw.svg">
+                text="Excalidraw PNG" description="Create an editable PNG drawing" icon="/icons/excalidraw.svg">
             <add-to-group group-id="NewGroup" anchor="after" relative-to-action="com.agustinbanchio.excalidraw.NewSvgFile"/>
         </action>
         <action
