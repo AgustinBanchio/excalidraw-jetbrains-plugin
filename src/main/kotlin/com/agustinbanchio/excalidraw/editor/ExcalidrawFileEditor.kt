@@ -185,6 +185,7 @@ class ExcalidrawFileEditor(
     private var osrGraphicsConfigurationListener: PropertyChangeListener? = null
     private var osrHierarchyListener: HierarchyListener? = null
     private var activeDisplayRefreshRate: Int? = null
+    private var osrFrameRateSync: OsrFrameRateSync? = null
 
     init {
         setupOffScreenRendering()
@@ -244,6 +245,7 @@ class ExcalidrawFileEditor(
         trackpadWheelListener?.let { browser.browserComponent?.removeMouseWheelListener(it) }
         cancelPendingTrackpadScroll()
         val browserComponent = browser.browserComponent
+        osrFrameRateSync?.dispose()
         osrGraphicsConfigurationListener?.let { browserComponent?.removePropertyChangeListener("graphicsConfiguration", it) }
         osrHierarchyListener?.let { browserComponent?.removeHierarchyListener(it) }
         Disposer.dispose(browser)
@@ -253,6 +255,11 @@ class ExcalidrawFileEditor(
         if (!browser.isOffScreenRendering || (!adaptiveOsrFrameRateEnabled && !coalescedTrackpadScrollingEnabled)) return
 
         val browserComponent = browser.browserComponent ?: return
+        if (adaptiveOsrFrameRateEnabled) {
+            osrFrameRateSync = OsrFrameRateSync(browserComponent) {
+                updateOsrDisplayRefreshRate(browserComponent, reapply = true)
+            }
+        }
         osrGraphicsConfigurationListener = PropertyChangeListener {
             updateOsrDisplayRefreshRate(browserComponent)
         }.also {
@@ -263,6 +270,7 @@ class ExcalidrawFileEditor(
                 (HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() or HierarchyEvent.SHOWING_CHANGED.toLong()) != 0L
             if (displayChanged) {
                 updateOsrDisplayRefreshRate(browserComponent)
+                osrFrameRateSync?.onVisibilityChanged()
             }
         }.also(browserComponent::addHierarchyListener)
 
@@ -271,17 +279,20 @@ class ExcalidrawFileEditor(
         }
     }
 
-    private fun updateOsrDisplayRefreshRate(browserComponent: Component) {
+    private fun updateOsrDisplayRefreshRate(browserComponent: Component, reapply: Boolean = false) {
+        if (disposed) return
         val refreshRate = browserComponent.graphicsConfiguration
             ?.device
             ?.displayMode
             ?.refreshRate
             ?.takeIf { it != DisplayMode.REFRESH_RATE_UNKNOWN && it > 0 }
-        if (refreshRate == activeDisplayRefreshRate) return
-
-        activeDisplayRefreshRate = refreshRate
-        updateTrackpadScrollTimerDelay()
-        if (!adaptiveOsrFrameRateEnabled || refreshRate == null) return
+        if (refreshRate != activeDisplayRefreshRate) {
+            activeDisplayRefreshRate = refreshRate
+            updateTrackpadScrollTimerDelay()
+        } else if (!reapply) {
+            return
+        }
+        if (!adaptiveOsrFrameRateEnabled || refreshRate == null || !browserComponent.isShowing) return
 
         try {
             browser.cefBrowser.setWindowlessFrameRate(refreshRate)
@@ -502,7 +513,9 @@ class ExcalidrawFileEditor(
             if (!isTrustedFrontend()) return@addHandler null
 
             ApplicationManager.getApplication().invokeLater {
+                if (disposed) return@invokeLater
                 frontendReady = true
+                osrFrameRateSync?.request()
                 cancelPendingTrackpadScroll()
                 pushDocumentToFrontend()
             }
