@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { testElementLinks } from "./test-element-links.mjs";
+import { testLanguage } from "./test-language.mjs";
 import { testTheme } from "./test-theme.mjs";
 
 const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
@@ -211,6 +212,7 @@ try {
 
   await testElementLinks(page, drawing);
   await testTheme(page);
+  await testLanguage(page);
 
   const edgeCases = await page.evaluate(async () => {
     const { decodeDrawing, encodeDrawing, bytesToBase64 } = await import("/src/fileCodec.ts");

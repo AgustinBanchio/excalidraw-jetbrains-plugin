@@ -2,6 +2,7 @@ package com.agustinbanchio.excalidraw.editor
 
 import com.agustinbanchio.excalidraw.settings.ExcalidrawThemeSettings
 import com.agustinbanchio.excalidraw.file.DrawingFormat
+import com.intellij.DynamicBundle
 import com.intellij.ide.BrowserUtil
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationInfo
@@ -75,6 +76,7 @@ import java.beans.PropertyChangeSupport
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -822,7 +824,9 @@ class ExcalidrawFileEditor(
             return
         }
 
-        browser.loadURL(ExcalidrawResourceRequestHandler.INDEX_URL)
+        // Excalidraw only redraws in a new language on the next state change, so it must start in the IDE language.
+        val language = URLEncoder.encode(DynamicBundle.getLocale().toLanguageTag(), StandardCharsets.UTF_8)
+        browser.loadURL("${ExcalidrawResourceRequestHandler.INDEX_URL}?lang=$language")
     }
 
     private fun injectBridge() {

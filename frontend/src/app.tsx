@@ -1,7 +1,7 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
-import { CaptureUpdateAction, Excalidraw, isElementLink, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, isElementLink, languages, serializeAsJSON, useHandleLibrary } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import { EditorDocumentState, type SceneUpdate } from "./documentState";
@@ -16,6 +16,7 @@ import {
 } from "./nativeMagnification";
 import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
 import { fillMissingKeyCode } from "./keyCode";
+import { excalidrawLanguageCode } from "./language";
 import {
   EMPTY_SCENE,
   getTheme,
@@ -72,6 +73,10 @@ declare global {
 const HELP_ATTRIBUTION_TEXT = "JetBrains Excalidraw Editor by Agustin Banchio";
 const MAX_SCENE_TRANSFER_CHUNK_SIZE = 16_000;
 const SCENE_PERSISTENCE_DELAY_MS = 250;
+const LANGUAGE_CODE = excalidrawLanguageCode(
+  new URLSearchParams(window.location.search).get("lang") ?? undefined,
+  languages.map((language) => language.code)
+);
 
 function serializeScene(elements: readonly unknown[], appState: unknown, files: Record<string, unknown>): string {
   return serializeAsJSON(
@@ -599,6 +604,7 @@ function App() {
         </div>
       ) : (
         <Excalidraw
+          langCode={LANGUAGE_CODE}
           // Without this prop, actions that don't return a theme (such as copying an object link) reset it to light.
           theme={theme}
           UIOptions={{ canvasActions: { saveToActiveFile: false, toggleTheme: true } }}
