@@ -50,6 +50,11 @@
             <li>Adding a library now closes the library browser and shows the new library on the canvas, like on excalidraw.com.</li>
             <li>Links to other sites in the library browser now open in your browser instead of being blocked.</li>
             <li>Rename the New menu entries for images to Excalidraw SVG and Excalidraw PNG.</li>
+            <li>Fix large drawings going blank after zooming on macOS.</li>
+            <li>Make zooming smoother on drawings with many shapes.</li>
+            <li>Keep the editor at the display's refresh rate after switching tabs.</li>
+            <li>Make trackpad panning smoother on high refresh rate displays on macOS.</li>
+            <li>Thanks again to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing these!</li>
         </ul>
     ]]></change-notes>
 
