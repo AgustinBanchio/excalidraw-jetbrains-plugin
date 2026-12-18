@@ -47,6 +47,7 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
+import com.intellij.psi.util.PsiUtilCore
 import com.intellij.ui.JreHiDpiUtil
 import com.intellij.ui.components.Magnificator
 import com.intellij.ui.components.ZoomableViewport
@@ -555,9 +556,11 @@ class ExcalidrawFileEditor(
         DnDManager.getInstance().registerTarget(object : DnDTarget {
             private fun paths(event: DnDEvent): List<String> {
                 if (disposed || project.isDisposed || !frontendReady || !virtualFile.isWritable) return emptyList()
-                val files = (event.attachedObject as? TransferableWrapper)?.virtualFiles ?: return emptyList()
-                if (files.isEmpty() || files.size > 100) return emptyList()
-                return files.map { projectPath(it) ?: return emptyList() }.distinct()
+                // TransferableWrapper.getVirtualFiles() was added in 2026.2.
+                val elements = (event.attachedObject as? TransferableWrapper)?.psiElements ?: return emptyList()
+                if (elements.isEmpty() || elements.size > 100) return emptyList()
+                return elements.mapNotNull { PsiUtilCore.getVirtualFile(it) }
+                    .map { projectPath(it) ?: return emptyList() }.distinct()
             }
 
             override fun update(event: DnDEvent): Boolean {
