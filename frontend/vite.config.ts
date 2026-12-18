@@ -91,7 +91,7 @@ function excalidrawResizeCache() {
         throw new Error("Excalidraw resize handler changed. Review the shape cache optimization.");
       }
 
-      return code.slice(0, registration.index) +
+      const patched = code.slice(0, registration.index) +
         "this.resizePixelRatio = window.devicePixelRatio;\n" +
         registration[0] +
         `if (this.resizePixelRatio !== window.devicePixelRatio) {
@@ -99,6 +99,17 @@ function excalidrawResizeCache() {
           ${invalidate.slice(0, -1)};
         }
         ` + code.slice(end);
+
+      // Excalidraw 0.18.1 exposes neither the static scene renderer nor its culler.
+      const call = /([\w$]+)\(\s*\{\s*canvas(?:\s*:\s*[\w$]+)?,\s*rc:\s*([\w$]+)\.rc,\s*scale:\s*[\w$]+\.scale,/;
+      const paint = call.exec(patched);
+      const culler = /for\s*\(\s*(?:let|const)\s+[\w$]+\s+of\s+[\w$]+\.values\(\)\s*\)\s*(?:\{\s*if\s*\(\s*)?([\w$]+)\(\s*[\w$]+,\s*[\w$]+,\s*[\w$]+,\s*\{\s*zoom\b/.exec(patched);
+      if (!paint || !culler) throw new Error("Cannot locate static canvas paint or culling.");
+      const module = JSON.stringify(resolve("src/panRaster.ts"));
+      return "import { paintPan as __paintPan } from " + module + ";\n" +
+        patched.slice(0, paint.index) +
+        "__paintPan(" + paint[1] + "," + culler[1] + "," + paint[2] + ".sceneNonce," +
+        patched.slice(paint.index + paint[1].length + 1);
     }
   };
 }
@@ -154,7 +165,21 @@ export default defineConfig({
   base: "./",
   plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache(), excalidrawRasterCache()],
   optimizeDeps: {
-    rolldownOptions: { plugins: [excalidrawResizeCache(), excalidrawRasterCache()] }
+    // Keep the native pan scope shared between the app and renderer in dev.
+    rolldownOptions: {
+      plugins: [
+        excalidrawResizeCache(),
+        excalidrawRasterCache(),
+        {
+          name: "shared-pan-raster",
+          resolveId(id: string) {
+            if (id === resolve("src/panRaster.ts")) {
+              return { id: "/src/panRaster.ts", external: true };
+            }
+          }
+        }
+      ]
+    }
   },
   build: {
     outDir: "dist",
