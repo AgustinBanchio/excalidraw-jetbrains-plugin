@@ -238,6 +238,29 @@ the notice remains current.
 the built JavaScript exists in `frontend/dist/fonts` and that the CSP allows the
 same-origin font fetches Excalidraw performs internally.
 
+### Upgrading Excalidraw
+
+`frontend/vite.config.ts` patches Excalidraw's bundled code at build time, and
+some frontend code relies on its internals. The patches fail the build when the
+code they look for changes. After an upgrade, review each of these:
+
+- Window resize: `excalidrawResizeCache` keeps cached shapes when the pixel
+  ratio stays the same. Resize the editor on a large drawing.
+- Shape canvases: `excalidrawRasterCache` and `src/elementRasters.ts` free
+  replaced shape canvases, create label canvases only for labelled arrows, and
+  redraw after the browser drops a canvas. `npm run test:images` covers this.
+- Pans: `excalidrawResizeCache` also wraps the static canvas paint for
+  `src/panRaster.ts`, which shifts the canvas during trackpad pans and mirrors
+  Excalidraw's canvas padding. `npm run test:images` covers this.
+- Fonts: `excalidrawFontAssets` copies `dist/prod/fonts`. Run
+  `npm run fonts:check`.
+- Saved settings: `src/scenePersistence.ts` lists the app state fields
+  Excalidraw saves in JSON.
+- Shortcuts: `src/keyCode.ts` fills in `KeyboardEvent.code`, which Excalidraw's
+  shortcuts match on.
+- Theme: the `theme` prop in `src/app.tsx` stops actions that don't return a
+  theme from switching to light mode.
+
 ## Debugging JCEF Console Output
 
 The plugin can forward JCEF console messages from the embedded editor to the IDE
