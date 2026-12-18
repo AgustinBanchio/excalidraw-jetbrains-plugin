@@ -20,6 +20,8 @@ import { fillMissingKeyCode } from "./keyCode";
 import { excalidrawLanguageCode } from "./language";
 import {
   EMPTY_SCENE,
+  extraSceneFields,
+  withSceneFields,
   getTheme,
   normalizePersistedImageStatuses,
   sanitizeAppState,
@@ -27,6 +29,9 @@ import {
   type Theme
 } from "./scene";
 import { captureSceneRevision, ScenePersistenceScheduler, type SceneSnapshot } from "./scenePersistence";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import { followFile, handleFileClick, insertFiles, moveProjectLinks, updateProjectLabels } from "./projectFiles";
+import type { ProjectMove } from "./projectPath";
 import "./styles.css";
 
 type Bridge = {
@@ -40,6 +45,7 @@ type Bridge = {
   sceneDirty: (payload: string) => void;
   themeChanged: (payload: Theme) => void;
   browseLibrary: (url: string) => void;
+  openProjectFile: (path: string) => void;
   openExternalLink: (url: string) => void;
   scrollApplied: (payload: string) => void;
 };
@@ -56,6 +62,9 @@ declare global {
       loadFile: (contents: string, preferredTheme: Theme, revision: number, format?: DrawingFormat) => Promise<void>;
       flushAndSave: (requestId?: string, resend?: boolean) => Promise<void>;
       saveError: (message: string) => void;
+      moveProjectLinks: (moves: ProjectMove[]) => void;
+      dropFiles: (files: string[], clientX: number, clientY: number) => void;
+      missingProjectFile: () => void;
       beginMagnification: (viewportX: number, viewportY: number) => void;
       magnify: (scale: number) => void;
       endMagnification: () => void;
@@ -149,6 +158,12 @@ function useLibraryBrowserNavigation() {
 
 function useLinkNavigation(api: React.RefObject<ExcalidrawImperativeAPI | null>) {
   const openLink = React.useCallback((url: string, event: Event) => {
+    if (url.startsWith("project:")) {
+      event.preventDefault();
+      event.stopPropagation();
+      followFile(url);
+      return;
+    }
     let parsed: URL;
     try {
       parsed = new URL(url, window.location.href);
@@ -175,7 +190,10 @@ function useLinkNavigation(api: React.RefObject<ExcalidrawImperativeAPI | null>)
   React.useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
-      if (anchor && !anchor.matches(".library-menu-browse-button")) openLink(anchor.href, event);
+      if (anchor && !anchor.matches(".library-menu-browse-button")) {
+        const raw = anchor.getAttribute("href");
+        openLink(raw?.startsWith("project:") ? raw : anchor.href, event);
+      }
     };
 
     document.addEventListener("click", onClick, true);
@@ -266,6 +284,9 @@ function App() {
     api.current?.updateScene({ appState: { shouldCacheIgnoreZoom: false } });
   }));
   const persistenceScheduler = React.useRef<ScenePersistenceScheduler | null>(null);
+  const extraFields = React.useRef<Record<string, unknown> | null>(null);
+  const pendingMoves = React.useRef<ProjectMove[]>([]);
+  const movesApplied = React.useRef<(() => void)[]>([]);
   const loadGeneration = React.useRef(0);
   const persistenceActivity = React.useRef({ pending: 0, failed: false });
   const filePersistence = React.useRef<FilePersistence | null>(null);
@@ -295,7 +316,7 @@ function App() {
     const activity = persistenceActivity.current;
     if (!saveImmediately && isUnchanged(snapshot)) return;
 
-    const serialized = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
+    const serialized = withSceneFields(serializeScene(snapshot.elements, snapshot.appState, snapshot.files), extraFields.current);
     const matchesSnapshot = captureSceneRevision(snapshot);
     activity.pending++;
     if (serialized !== lastSerialized.current) window.intellijExcalidraw?.sceneDirty(`${update.revision}\n1`);
@@ -371,6 +392,10 @@ function App() {
     zoomCache.restoreOnIdle();
   };
 
+  React.useEffect(() => {
+    if (excalidrawApi) return handleFileClick(excalidrawApi);
+  }, [excalidrawApi]);
+
   useLibraryBrowserNavigation();
   const openLink = useLinkNavigation(api);
   useHelpDialogAttribution();
@@ -378,6 +403,21 @@ function App() {
 
   React.useEffect(() => {
     window.excalidrawPlugin = {
+      moveProjectLinks(moves) {
+        if (loadingScene.current || !api.current || !documentState.current.currentUpdate()) {
+          pendingMoves.current.push(...moves);
+        } else {
+          moveProjectLinks(api.current, moves);
+        }
+      },
+      dropFiles(paths, clientX, clientY) {
+        if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
+          insertFiles(api.current, paths, clientX, clientY);
+        }
+      },
+      missingProjectFile() {
+        api.current?.setToast({ message: "File unavailable in this project." });
+      },
       async loadFile(contents: string, preferredTheme: Theme, revision: number, format: DrawingFormat = "json") {
         finishNativeMagnification("discard");
         const generation = ++loadGeneration.current;
@@ -394,8 +434,9 @@ function App() {
         try {
           const scene = await decodeDrawing(contents, format, preferredTheme);
           if (generation !== loadGeneration.current) return;
+          extraFields.current = format === "json" ? extraSceneFields(scene) : null;
           const nextData = {
-            elements: scene.elements,
+            elements: updateProjectLabels((scene.elements ?? []) as readonly ExcalidrawElement[]),
             appState: scene.appState,
             files: scene.files
           };
@@ -418,7 +459,7 @@ function App() {
           loadingTimer.current = window.setTimeout(() => {
             if (api.current) {
               const snapshot = currentSnapshot();
-              lastSerialized.current = serializeScene(snapshot.elements, snapshot.appState, snapshot.files);
+              lastSerialized.current = withSceneFields(serializeScene(snapshot.elements, snapshot.appState, snapshot.files), extraFields.current);
               // Preserve unedited image bytes. Empty/renamed JSON images are
               // intentionally encoded on their first save.
               const isImage = format === "svg" ? contents.trimStart().startsWith("<") : contents.startsWith("iVBOR");
@@ -429,16 +470,26 @@ function App() {
               }
             }
             loadingScene.current = false;
+            if (pendingMoves.current.length && api.current) {
+              moveProjectLinks(api.current, pendingMoves.current.splice(0));
+            }
+            movesApplied.current.splice(0).forEach(resolve => resolve());
           }, 100);
         } catch (error) {
           if (generation !== loadGeneration.current) return;
           loadingScene.current = false;
+          pendingMoves.current = [];
+          movesApplied.current.splice(0).forEach(resolve => resolve());
           setLoadError(error instanceof Error ? error.message : "The drawing could not be loaded.");
           console.error("Failed to load drawing", error);
         }
       },
       async flushAndSave(requestId = "", resend = false) {
         try {
+          // A close request may arrive while the just-opened scene is still loading.
+          if (loadingScene.current && pendingMoves.current.length) {
+            await new Promise<void>(resolve => movesApplied.current.push(resolve));
+          }
           persistenceScheduler.current?.cancel();
           if (!loadingScene.current && api.current && documentState.current.currentUpdate()) {
             const snapshot = currentSnapshot();

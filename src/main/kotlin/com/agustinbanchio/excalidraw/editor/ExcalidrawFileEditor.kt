@@ -5,6 +5,10 @@ import com.agustinbanchio.excalidraw.file.DrawingFormat
 import com.intellij.CommonBundle
 import com.intellij.DynamicBundle
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.dnd.DnDEvent
+import com.intellij.ide.dnd.DnDManager
+import com.intellij.ide.dnd.DnDTarget
+import com.intellij.ide.dnd.TransferableWrapper
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
@@ -20,18 +24,24 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileDocumentManagerListener
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorLocation
+import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorState
 import com.intellij.openapi.fileEditor.FileEditorStateLevel
 import com.intellij.openapi.fileEditor.FileEditorStateLevel.FULL
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.util.registry.Registry
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VFileProperty
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
@@ -139,6 +149,7 @@ class ExcalidrawFileEditor(
     private val sceneDirtyQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val themeChangedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val browseLibraryQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val projectLinkQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val openExternalLinkQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val scrollAppliedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val frontendResourceHandler = ExcalidrawResourceRequestHandler()
@@ -193,6 +204,7 @@ class ExcalidrawFileEditor(
         setupTrackpadGestures()
         setupBrowserInputTracking()
         setupJsBridge()
+        setupProjectDrop()
         setupDocumentListener()
         setupSaveListeners()
         ExcalidrawSaveGuard.editors.add(saveGuardEntry)
@@ -241,6 +253,7 @@ class ExcalidrawFileEditor(
         Disposer.dispose(sceneDirtyQuery)
         Disposer.dispose(themeChangedQuery)
         Disposer.dispose(browseLibraryQuery)
+        Disposer.dispose(projectLinkQuery)
         Disposer.dispose(openExternalLinkQuery)
         Disposer.dispose(scrollAppliedQuery)
         trackpadWheelListener?.let { browser.browserComponent?.removeMouseWheelListener(it) }
@@ -515,6 +528,86 @@ class ExcalidrawFileEditor(
         executeJavaScript("window.excalidrawPlugin?.endMagnification();")
     }
 
+    private fun projectRoot(): VirtualFile? =
+        project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }
+
+    private fun projectPath(file: VirtualFile): String? {
+        val root = projectRoot() ?: return null
+        if (!file.isValid || file.isDirectory || !file.isInLocalFileSystem || file == virtualFile) return null
+        if (!ProjectFileIndex.getInstance(project).isInContent(file)) return null
+        val path = VfsUtilCore.getRelativePath(file, root, '/') ?: return null
+        return path.takeIf { resolveProjectPath(root, path) == file }
+    }
+
+    private fun resolveProjectPath(root: VirtualFile, path: String): VirtualFile? {
+        if (!validProjectPath(path)) return null
+        var item = root
+        for (part in path.split('/')) {
+            item = item.findChild(part) ?: return null
+            if (item.`is`(VFileProperty.SYMLINK)) return null
+        }
+        if (!item.isValid || item.isDirectory || !item.isInLocalFileSystem || item == virtualFile) return null
+        return item.takeIf { ProjectFileIndex.getInstance(project).isInContent(it) }
+    }
+
+    private fun setupProjectDrop() {
+        val canvas = browser.browserComponent as? JComponent ?: return
+        DnDManager.getInstance().registerTarget(object : DnDTarget {
+            private fun paths(event: DnDEvent): List<String> {
+                if (disposed || project.isDisposed || !frontendReady || !virtualFile.isWritable) return emptyList()
+                val files = (event.attachedObject as? TransferableWrapper)?.virtualFiles ?: return emptyList()
+                if (files.isEmpty() || files.size > 100) return emptyList()
+                return files.map { projectPath(it) ?: return emptyList() }.distinct()
+            }
+
+            override fun update(event: DnDEvent): Boolean {
+                if (paths(event).isEmpty()) return true
+                event.setDropPossible(true, "Link project file")
+                return false
+            }
+
+            override fun drop(event: DnDEvent) {
+                val paths = paths(event)
+                if (paths.isEmpty() || !isTrustedFrontend()) return
+                val point = event.getPointOn(canvas)
+                val scale = UISettings.getInstance().currentIdeScale *
+                    (if (JreHiDpiUtil.isJreHiDPIEnabled()) 1.0 else JCefAppConfig.getDeviceScaleFactor(canvas))
+                val names = paths.joinToString(",") { it.toJavaScriptStringLiteral() }
+                executeJavaScript("window.excalidrawPlugin?.dropFiles([$names], ${point.x / scale}, ${point.y / scale});")
+            }
+        }, canvas, this)
+    }
+
+    // Until the initial handshake the document is authoritative. A tab may
+    // close before JCEF starts, so handle that case through the document.
+    internal val hasLiveScene: Boolean get() = frontendReady && !disposed && isTrustedFrontend()
+
+    internal fun moveProjectLinks(moves: List<ProjectMove>) {
+        val changes = moves.joinToString(",") {
+            "[${it.oldLink.toJavaScriptStringLiteral()},${it.newLink.toJavaScriptStringLiteral()},${it.directory}]"
+        }
+        executeJavaScript("window.excalidrawPlugin?.moveProjectLinks([$changes]);")
+    }
+
+    private fun openProjectFile(path: String) {
+        val target = projectRoot()?.let { resolveProjectPath(it, path) }
+        val manager = FileEditorManager.getInstance(project)
+        if (target == null || !manager.canOpenFile(target)) {
+            executeJavaScript("window.excalidrawPlugin?.missingProjectFile();")
+            return
+        }
+        // Stay in the drawing's tab group even if the file is open in another split.
+        if (manager is FileEditorManagerEx) {
+            val owner = manager.windows.firstOrNull { it.selectedComposite?.selectedEditor === this }
+            if (owner != null) {
+                manager.openFile(target, owner)
+                owner.setAsCurrentWindow(true)
+                return
+            }
+        }
+        manager.openFile(target, true, false)
+    }
+
     private fun setupJsBridge() {
         setupDebugConsoleLogging()
 
@@ -612,6 +705,13 @@ class ExcalidrawFileEditor(
             if (!isTrustedFrontend()) return@addHandler null
 
             openLibraryBrowser(url)
+            null
+        }
+
+        projectLinkQuery.addHandler { path ->
+            if (isTrustedFrontend()) ApplicationManager.getApplication().invokeLater {
+                if (!disposed && !project.isDisposed && isTrustedFrontend()) openProjectFile(path)
+            }
             null
         }
 
@@ -862,6 +962,7 @@ class ExcalidrawFileEditor(
               sceneDirty: function(payload) { ${sceneDirtyQuery.inject("payload")} },
               themeChanged: function(payload) { ${themeChangedQuery.inject("payload")} },
               browseLibrary: function(payload) { ${browseLibraryQuery.inject("payload")} },
+              openProjectFile: function(payload) { ${projectLinkQuery.inject("payload")} },
               openExternalLink: function(payload) { ${openExternalLinkQuery.inject("payload")} },
               scrollApplied: function(payload) { ${scrollAppliedQuery.inject("payload")} }
             };
