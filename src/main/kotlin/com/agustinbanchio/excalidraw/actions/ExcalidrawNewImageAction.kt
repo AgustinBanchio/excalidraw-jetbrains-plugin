@@ -23,7 +23,7 @@ abstract class ExcalidrawNewImageAction(private val extension: String) : DumbAwa
         val project = event.project ?: return
         val directory = event.getData(LangDataKeys.IDE_VIEW)?.orChooseDirectory?.virtualFile ?: return
         val name = Messages.showInputDialog(
-            project, "File name:", "New Excalidraw ${extension.uppercase()} Drawing", ExcalidrawIcons.File, "drawing",
+            project, "File name:", "New Excalidraw ${extension.uppercase()}", ExcalidrawIcons.File, "drawing",
             object : InputValidator {
                 override fun checkInput(inputString: String): Boolean = inputString.trim().let {
                     it.isNotEmpty() && it != "." && it != ".." && !it.contains(Regex("""[\\/:*?"<>|]"""))

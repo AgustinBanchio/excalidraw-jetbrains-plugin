@@ -26,13 +26,14 @@ internal class BinaryImageDocument(initial: ByteArray) {
     fun save(diskContents: () -> ByteArray, write: (ByteArray) -> Unit) {
         if (!isModified) return
         if (!diskContents().contentEquals(saved)) {
-            throw IOException("The PNG changed on disk. Reopen it to load the external changes before saving.")
+            throw IOException(CHANGED_ON_DISK)
         }
         write(current)
         saved = current.copyOf()
     }
 
-    private companion object {
-        val PNG_SIGNATURE = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
+    companion object {
+        const val CHANGED_ON_DISK = "The PNG changed on disk. Reopen it to load the external changes."
+        private val PNG_SIGNATURE = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
     }
 }

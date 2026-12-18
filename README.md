@@ -65,7 +65,7 @@ is needed:
 ![Architecture](./architecture.excalidraw.svg)
 ```
 
-Use **New → Excalidraw SVG Drawing** or **New → Excalidraw PNG Drawing** to create
+Use **New → Excalidraw SVG** or **New → Excalidraw PNG** to create
 a drawing. New files start empty and become valid images on their first save.
 You can also rename a closed `.excalidraw` JSON drawing to either image extension,
 then open and save it to convert it. Ordinary images without embedded scene data

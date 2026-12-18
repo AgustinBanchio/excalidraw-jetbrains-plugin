@@ -29,20 +29,14 @@ export function parseScene(contents: string, preferredTheme: Theme): Scene {
   }
 
   const parsed = JSON.parse(contents) as Scene;
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("The file must contain an Excalidraw JSON object.");
-  }
-  if (parsed.type !== undefined && parsed.type !== "excalidraw") {
-    throw new Error("The file is not an Excalidraw drawing.");
-  }
-  if (!Array.isArray(parsed.elements)) {
-    throw new Error("The drawing does not contain a valid elements array.");
-  }
-  if (parsed.appState !== undefined && !isRecord(parsed.appState)) {
-    throw new Error("The drawing contains an invalid appState object.");
-  }
-  if (parsed.files !== undefined && !isRecord(parsed.files)) {
-    throw new Error("The drawing contains an invalid files object.");
+  if (
+    !isRecord(parsed) ||
+    (parsed.type !== undefined && parsed.type !== "excalidraw") ||
+    !Array.isArray(parsed.elements) ||
+    (parsed.appState !== undefined && !isRecord(parsed.appState)) ||
+    (parsed.files !== undefined && !isRecord(parsed.files))
+  ) {
+    throw new Error("This file is not a valid Excalidraw drawing.");
   }
 
   const appState = sanitizeAppState(parsed.appState ?? {});
