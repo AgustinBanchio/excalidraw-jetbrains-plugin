@@ -52,6 +52,7 @@ val generatedFrontendDir = layout.buildDirectory.dir("generated/resources/excali
 val pluginSigningDir = providers.environmentVariable("PLUGIN_SIGNING_DIR")
 
 dependencies {
+    implementation("com.fasterxml.jackson.core:jackson-core:2.22.2")
     testImplementation(kotlin("test"))
 
     intellijPlatform {

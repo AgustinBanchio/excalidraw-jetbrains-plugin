@@ -87,6 +87,11 @@
             implementationClass="com.agustinbanchio.excalidraw.scratch.ExcalidrawScratchFileCreationHelper"/>
     </extensions>
 
+    <projectListeners>
+        <listener class="com.agustinbanchio.excalidraw.editor.ProjectLinkListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
+
     <actions>
         <action id="com.agustinbanchio.excalidraw.NewSvgFile"
                 class="com.agustinbanchio.excalidraw.actions.ExcalidrawNewSvgAction"

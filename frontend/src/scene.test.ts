@@ -14,7 +14,7 @@ vi.mock("@excalidraw/excalidraw", () => ({
   restore: restoreMock
 }));
 
-import { normalizePersistedImageStatuses, parseScene } from "./scene";
+import { extraSceneFields, normalizePersistedImageStatuses, parseScene, withSceneFields } from "./scene";
 
 describe("parseScene", () => {
   beforeEach(() => {
@@ -167,5 +167,22 @@ describe("parseScene", () => {
         }
       )[0]
     ).toMatchObject({ status: "pending" });
+  });
+});
+
+describe("custom drawing fields", () => {
+  it("retains additional root properties when updating project links", () => {
+    const scene = parseScene('{"metadata":{"x":1},"elements":[]}', "light");
+    const updated = '{"elements":[{"link":"project:/new.md"}]}';
+    expect(JSON.parse(withSceneFields(updated, extraSceneFields(scene)))).toEqual({
+      metadata: { x: 1 }, elements: [{ link: "project:/new.md" }]
+    });
+  });
+
+  it("leaves ordinary serialized drawings unchanged", () => {
+    const serialized = '{ "elements": [] }';
+    const extra = extraSceneFields(parseScene(serialized, "dark"));
+    expect(extra).toBeNull();
+    expect(withSceneFields(serialized, extra)).toBe(serialized);
   });
 });

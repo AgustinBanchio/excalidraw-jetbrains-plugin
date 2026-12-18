@@ -111,3 +111,14 @@ export function normalizePersistedImageStatuses(
 function hasPersistedFileData(file: unknown): boolean {
   return isRecord(file) && typeof file.dataURL === "string" && file.dataURL.length > 0;
 }
+
+// Preserve third-party root fields when the editor saves a changed scene.
+// Keep this off the normal serialization path for standard drawings.
+export function extraSceneFields(scene: Scene) {
+  const { type, version, source, elements, appState, files, ...extra } = scene;
+  return Object.keys(extra).length ? extra : null;
+}
+
+export function withSceneFields(json: string, extra: Record<string, unknown> | null): string {
+  return extra ? JSON.stringify({ ...extra, ...JSON.parse(json) }, null, 2) : json;
+}
