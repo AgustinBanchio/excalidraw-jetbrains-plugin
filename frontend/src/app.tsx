@@ -14,6 +14,7 @@ import {
   type NativeMagnificationGesture,
   type NativeMagnificationUpdate
 } from "./nativeMagnification";
+import { withPanRaster } from "./panRaster";
 import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
 import { fillMissingKeyCode } from "./keyCode";
 import {
@@ -513,7 +514,9 @@ function App() {
             if (update) {
               const start = performance.now();
               // A pan following a wheel zoom needs the updated anchor and scale.
-              flushSync(() => api.current.updateScene({ appState: update }));
+              const draw = () => flushSync(() => api.current.updateScene({ appState: update }));
+              if (controlOrMeta) draw();
+              else withPanRaster(draw);
               if (!controlOrMeta) panTime = performance.now() - start;
             }
           } else if (!controlOrMeta) {
