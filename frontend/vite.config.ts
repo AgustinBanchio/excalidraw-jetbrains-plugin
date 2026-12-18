@@ -103,11 +103,58 @@ function excalidrawResizeCache() {
   };
 }
 
+// Guard the private hooks against renderer changes when upgrading Excalidraw.
+function excalidrawRasterCache() {
+  const helper = JSON.stringify(resolve("src/elementRasters.ts"));
+  return {
+    name: "excalidraw-raster-cache",
+    transform(code: string, id: string) {
+      if (!/\/@excalidraw\/excalidraw\/dist\/(dev|prod)\/[^/]+\.js$/.test(id.replaceAll("\\", "/"))) return null;
+      const file = id.replaceAll("\\", "/");
+      if (file.endsWith("/index.js")) {
+        const mount = "this.scene.onUpdate(this.triggerRender)";
+        const unmount = "this.renderer.destroy()";
+        if (code.split(mount).length !== 2 || code.split(unmount).length !== 2) {
+          throw new Error("Excalidraw editor lifecycle changed. Check canvas recovery.");
+        }
+        return "import { watchSceneCanvases as __watchCanvases } from " + helper + ";\n" + code
+          .replace(mount, "(" + mount + ",this.detachCanvasWatcher=__watchCanvases(this))")
+          .replace(unmount, "(this.detachCanvasWatcher?.()," + unmount + ")");
+      }
+
+      if (!code.includes(".boundTextCanvas.width")) return null;
+      const cache = /([\w$]+)\s*=\s*(?:\/\* @__PURE__ \*\/\s*)?new WeakMap(?:\(\))?(?=[,;][\s\S]{1,250}?\1\.get\([\w$]+\)[\s\S]{1,120}?\.zoomValue)/g;
+      const matches = [...code.matchAll(cache)];
+      const name = matches[0]?.[1];
+      // The minified build returns the new entry via a comma expression.
+      const call = file.includes("/dev/")
+        ? /([\w$]+)\.set\(([\w$]+),\s*([\w$]+)\);\s*return \3;/g
+        : /\(([\w$]+)\.set\(([\w$]+),([\w$]+)\),\3\)/g;
+      const writes = [...code.matchAll(call)].filter(match => match[1] === name);
+      if (matches.length !== 1 || writes.length !== 1) {
+        throw new Error("Excalidraw element cache changed. Check raster ownership.");
+      }
+      // Only drawElementFromCanvas's labelled arrow branch reads this surface.
+      const label = /([\w$]+)\s*=\s*document\.createElement\("canvas"\)[,;]\s*(?:const )?([\w$]+)\s*=\s*\1\.getContext\("2d"\);\s*if\s*\(([\w$]+\([\w$]+\)\s*&&\s*[\w$]+)\)\s*\{/g;
+      const allocations = [...code.matchAll(label)];
+      if (allocations.length !== 1) throw new Error("Excalidraw arrow label allocation changed.");
+      const [allocation, canvas, context, condition] = allocations[0];
+      const lazy = canvas + "=(" + condition + ')?document.createElement("canvas"):null;' +
+        "if(" + canvas + "){const " + context + "=" + canvas + '.getContext("2d");';
+      const [write, , key, value] = writes[0];
+      const result = name + ".commitRaster(" + key + "," + value + ")";
+      return "import { elementRasters as __elementRasters } from " + helper + ";\n" +
+        code.replace(allocation, lazy).replace(cache, "$1=__elementRasters")
+          .replace(write, file.includes("/dev/") ? "return " + result + ";" : result);
+    }
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache()],
+  plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache(), excalidrawRasterCache()],
   optimizeDeps: {
-    rolldownOptions: { plugins: [excalidrawResizeCache()] }
+    rolldownOptions: { plugins: [excalidrawResizeCache(), excalidrawRasterCache()] }
   },
   build: {
     outDir: "dist",
