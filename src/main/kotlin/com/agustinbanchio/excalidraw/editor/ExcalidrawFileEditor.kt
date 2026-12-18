@@ -162,7 +162,7 @@ class ExcalidrawFileEditor(
     private var incomingSceneTransfer: IncomingSceneTransfer? = null
     private var trackpadWheelListener: MouseWheelListener? = null
     private var trackpadScrollTimer: Timer? = null
-    private var trackpadDispatchNanos = 0L
+    private var trackpadDispatchNanos: Long? = null
     private val trackpadScrollAccumulator = TrackpadScrollAccumulator()
     private val fractionalWheelPan = if (browser.isOffScreenRendering && coalescedTrackpadScrollingEnabled &&
         (SystemInfo.isWindows || SystemInfo.isLinux)
@@ -362,7 +362,7 @@ class ExcalidrawFileEditor(
         browserComponent.addMouseWheelListener(trackpadWheelListener)
     }
 
-    private fun scheduleTrackpadScrollFlush(elapsedMs: Long = 0) {
+    private fun scheduleTrackpadScrollFlush(afterAcknowledgement: Boolean = false) {
         if (trackpadScrollAccumulator.inFlightSequence != null) return
 
         if (activeDisplayRefreshRate == null) {
@@ -379,7 +379,14 @@ class ExcalidrawFileEditor(
         if (!timer.isRunning) {
             val delay = trackpadScrollFrameDelayMs()
             timer.delay = delay
-            timer.initialDelay = (delay - elapsedMs).coerceAtLeast(0).toInt()
+            val elapsed = trackpadDispatchNanos?.let { System.nanoTime() - it }
+            timer.initialDelay = when {
+                elapsed == null -> delay
+                pendingTrackpadWheelEvent?.isZoomInput() == false ->
+                    remainingPanDelayMs(activeDisplayRefreshRate, delay, elapsed)
+                afterAcknowledgement -> (delay - TimeUnit.NANOSECONDS.toMillis(elapsed)).coerceAtLeast(0).toInt()
+                else -> delay
+            }
             timer.start()
         }
     }
@@ -395,8 +402,7 @@ class ExcalidrawFileEditor(
 
         scrollAcknowledgementDiagnosticCount++
         if (trackpadScrollAccumulator.hasPending) {
-            // The redraw and bridge round trip already used part of the frame.
-            scheduleTrackpadScrollFlush(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trackpadDispatchNanos))
+            scheduleTrackpadScrollFlush(afterAcknowledgement = true)
         }
     }
 
@@ -431,12 +437,14 @@ class ExcalidrawFileEditor(
 
     private fun finishTrackpadScroll() {
         trackpadScrollTimer?.stop()
+        trackpadDispatchNanos = null
         trackpadScrollAccumulator.finishGesture()?.let(::sendTrackpadScrollToFrontend)
         pendingTrackpadWheelEvent = null
     }
 
     private fun cancelPendingTrackpadScroll() {
         trackpadScrollTimer?.stop()
+        trackpadDispatchNanos = null
         trackpadScrollAccumulator.reset()
         highResolutionWheelDetector.reset()
         fractionalWheelPan?.reset()
