@@ -1,5 +1,6 @@
 import type { DrawingFormat } from "./fileCodec";
 import type { SceneUpdate } from "./documentState";
+import { I18nError } from "./i18n";
 
 /** Serializes async exports and invalidates work from an earlier load/revert. */
 export class FilePersistence {
@@ -34,10 +35,10 @@ export class FilePersistence {
     const revision = this.revision;
     const format = this.format;
     const operation = this.tail.then(async () => {
-      if (generation !== this.generation) throw new Error("The drawing was reloaded before saving completed.");
+      if (generation !== this.generation) throw new I18nError("filePersistence.reloaded");
       const changed = json !== this.lastJson;
       const contents = changed ? await this.encode(json, format) : this.lastContents;
-      if (generation !== this.generation) throw new Error("The drawing was reloaded before saving completed.");
+      if (generation !== this.generation) throw new I18nError("filePersistence.reloaded");
       // Image files must stay usable by Markdown previews and external viewers
       // after ordinary edits, without waiting for an IDE-wide save event.
       if (changed || save) this.publish({ revision, scene: contents }, save || (changed && format !== "json"));

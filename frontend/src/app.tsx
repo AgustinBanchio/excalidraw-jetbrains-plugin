@@ -7,6 +7,16 @@ import { EditorDocumentState, type SceneUpdate } from "./documentState";
 import { decodeDrawing, encodeDrawing, type DrawingFormat } from "./fileCodec";
 import { FilePersistence } from "./filePersistence";
 import {
+  findMessageKey,
+  getLocale,
+  isI18nError,
+  setLocale as setAppLocale,
+  subscribeLocale,
+  t,
+  type Locale,
+  type MessageKey
+} from "./i18n";
+import {
   nativeMagnificationUpdate,
   NativeMagnificationFrames,
   ZoomCache,
@@ -49,9 +59,16 @@ declare global {
   interface Window {
     intellijExcalidraw?: Bridge;
     excalidrawPlugin?: {
-      loadFile: (contents: string, preferredTheme: Theme, revision: number, format?: DrawingFormat) => Promise<void>;
+      loadFile: (
+        contents: string,
+        preferredTheme: Theme,
+        revision: number,
+        format?: DrawingFormat,
+        locale?: Locale
+      ) => Promise<void>;
       flushAndSave: (requestId?: string) => Promise<void>;
       saveError: (message: string) => void;
+      setLocale: (locale: Locale) => void;
       beginMagnification: (viewportX: number, viewportY: number) => void;
       magnify: (scale: number) => void;
       endMagnification: () => void;
@@ -70,6 +87,24 @@ declare global {
 const HELP_ATTRIBUTION_TEXT = "JetBrains Excalidraw Editor by Agustin Banchio";
 const MAX_SCENE_TRANSFER_CHUNK_SIZE = 16_000;
 const SCENE_PERSISTENCE_DELAY_MS = 250;
+
+type DisplayError = { messageKey: MessageKey } | { rawMessage: string };
+
+function toDisplayError(error: unknown, fallbackKey?: MessageKey): DisplayError {
+  if (isI18nError(error)) return { messageKey: error.messageKey };
+  if (error instanceof Error) return { rawMessage: error.message };
+  if (fallbackKey) return { messageKey: fallbackKey };
+  return { rawMessage: String(error) };
+}
+
+function bridgeErrorToDisplay(message: string): DisplayError {
+  const messageKey = findMessageKey(message);
+  return messageKey ? { messageKey } : { rawMessage: message };
+}
+
+function formatDisplayError(error: DisplayError): string {
+  return "messageKey" in error ? t(error.messageKey) : error.rawMessage;
+}
 
 function serializeScene(elements: readonly unknown[], appState: unknown, files: Record<string, unknown>): string {
   return serializeAsJSON(
@@ -245,10 +280,11 @@ function isDrawingSurface(target: EventTarget | null): target is HTMLElement {
 }
 
 function App() {
+  const locale = React.useSyncExternalStore(subscribeLocale, getLocale, getLocale);
   const [initialData, setInitialData] = React.useState<Scene>(EMPTY_SCENE);
   const [excalidrawApi, setExcalidrawApi] = React.useState<any>(null);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [loadError, setLoadError] = React.useState<DisplayError | null>(null);
+  const [saveError, setSaveError] = React.useState<DisplayError | null>(null);
   const api = React.useRef<any>(null);
   const documentState = React.useRef(new EditorDocumentState());
   const lastSerialized = React.useRef<string>("");
@@ -315,7 +351,7 @@ function App() {
       (snapshot: SceneSnapshot, saveImmediately: boolean) => {
         const generation = loadGeneration.current;
         void persistSnapshot(snapshot, saveImmediately).catch((error) => {
-          if (generation === loadGeneration.current) setSaveError(String(error.message ?? error));
+          if (generation === loadGeneration.current) setSaveError(toDisplayError(error));
         });
       }
     );
@@ -368,7 +404,14 @@ function App() {
 
   React.useEffect(() => {
     window.excalidrawPlugin = {
-      async loadFile(contents: string, preferredTheme: Theme, revision: number, format: DrawingFormat = "json") {
+      async loadFile(
+        contents: string,
+        preferredTheme: Theme,
+        revision: number,
+        format: DrawingFormat = "json",
+        locale?: Locale
+      ) {
+        if (locale !== undefined) setAppLocale(locale);
         finishNativeMagnification("discard");
         const generation = ++loadGeneration.current;
         persistenceActivity.current = { pending: 0, failed: false };
@@ -420,7 +463,7 @@ function App() {
         } catch (error) {
           if (generation !== loadGeneration.current) return;
           loadingScene.current = false;
-          setLoadError(error instanceof Error ? error.message : "The drawing could not be loaded.");
+          setLoadError(toDisplayError(error, "app.load.fallback"));
           console.error("Failed to load drawing", error);
         }
       },
@@ -432,13 +475,18 @@ function App() {
           }
           window.intellijExcalidraw?.saveFinished(`${requestId}\n`);
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          setSaveError(message);
+          const message = isI18nError(error)
+            ? t(error.messageKey)
+            : (error instanceof Error ? error.message : String(error));
+          setSaveError(toDisplayError(error));
           window.intellijExcalidraw?.saveFinished(`${requestId}\n${message}`);
         }
       },
       saveError(message: string) {
-        setSaveError(message || null);
+        setSaveError(message ? bridgeErrorToDisplay(message) : null);
+      },
+      setLocale(locale: Locale) {
+        setAppLocale(locale);
       },
       beginMagnification(viewportX: number, viewportY: number) {
         if (loadingScene.current) return;
@@ -572,17 +620,19 @@ function App() {
     <div className={loadError ? "editor-shell editor-shell--error" : "editor-shell"}>
       {saveError && !loadError && (
         <div className="save-error" role="alert">
-          Unable to save: {saveError} <button onClick={() => void window.excalidrawPlugin?.flushAndSave()}>Retry save</button>
+          {t("app.save.error", { message: formatDisplayError(saveError) })}{" "}
+          <button onClick={() => void window.excalidrawPlugin?.flushAndSave()}>{t("app.save.retry")}</button>
         </div>
       )}
       {loadError ? (
         <div className="load-error" role="alert">
-          <h1>Unable to open this drawing</h1>
-          <p>{loadError}</p>
-          <p>The file has not been changed. Check its contents and reopen it.</p>
+          <h1>{t("app.load.title")}</h1>
+          <p>{formatDisplayError(loadError)}</p>
+          <p>{t("app.load.unchanged")}</p>
         </div>
       ) : (
         <Excalidraw
+          langCode={locale}
           UIOptions={{ canvasActions: { saveToActiveFile: false } }}
           initialData={initialData as any}
           libraryReturnUrl={`${window.location.origin}${window.location.pathname}`}

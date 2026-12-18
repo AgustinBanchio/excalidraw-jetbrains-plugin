@@ -1,5 +1,8 @@
 package com.agustinbanchio.excalidraw.editor
 
+import com.agustinbanchio.excalidraw.i18n.ExcalidrawLocale
+import com.agustinbanchio.excalidraw.i18n.ExcalidrawMessages
+import com.agustinbanchio.excalidraw.settings.ExcalidrawLocaleChangeListener
 import com.agustinbanchio.excalidraw.settings.ExcalidrawThemeSettings
 import com.agustinbanchio.excalidraw.file.DrawingFormat
 import com.intellij.ide.BrowserUtil
@@ -95,7 +98,7 @@ class ExcalidrawFileEditor(
     private val format = DrawingFormat.fromName(virtualFile.name) ?: DrawingFormat.JSON
     private val document: Document? = if (format == DrawingFormat.PNG) null else
         FileDocumentManager.getInstance().getDocument(virtualFile)
-            ?: error("Unable to open document for ${virtualFile.path}")
+            ?: error(ExcalidrawMessages.message("error.documentOpen", virtualFile.path))
     private val binaryDocument = if (format == DrawingFormat.PNG) BinaryImageDocument(virtualFile.contentsToByteArray()) else null
     private val browser = JBCefBrowser.createBuilder()
         .setOffScreenRendering(false)
@@ -200,7 +203,9 @@ class ExcalidrawFileEditor(
         if (!closeGuard.closeAllowed) saveDocument()
         disposed = true
         ExcalidrawSaveGuard.editors.remove(saveGuardEntry)
-        saveRequests.values.forEach { it.completeExceptionally(IOException("The editor was closed.")) }
+        saveRequests.values.forEach {
+            it.completeExceptionally(IOException(ExcalidrawMessages.message("error.editorClosed")))
+        }
         saveRequests.clear()
         Disposer.dispose(readyQuery)
         Disposer.dispose(beginSceneTransferQuery)
@@ -669,7 +674,7 @@ class ExcalidrawFileEditor(
                     override fun after(events: List<VFileEvent>) {
                         if (disposed || applyingFrontendScene || events.none { it is VFileContentChangeEvent && it.file == virtualFile }) return
                         if (isModified) {
-                            reportSaveError("The PNG changed on disk while you were editing. Reopen it to load the external changes.")
+                            reportSaveError(ExcalidrawMessages.message("error.pngChangedWhileEditing"))
                             return
                         }
                         binaryDocument.reload(virtualFile.contentsToByteArray())
@@ -687,6 +692,21 @@ class ExcalidrawFileEditor(
             FileDocumentManagerListener.TOPIC, object : FileDocumentManagerListener {
                 override fun beforeAllDocumentsSaving() {
                     runOnEdt { requestFrontendSave() }
+                }
+            },
+        )
+        ApplicationManager.getApplication().messageBus.connect(this).subscribe(
+            ExcalidrawThemeSettings.LANGUAGE_CHANGED_TOPIC,
+            object : ExcalidrawLocaleChangeListener {
+                override fun languageChanged(language: ExcalidrawLocale) {
+                    runOnEdt {
+                        if (!disposed) {
+                            executeJavaScript(
+                                "window.excalidrawPlugin?.setLocale(" +
+                                    "${language.code.toJavaScriptStringLiteral()});",
+                            )
+                        }
+                    }
                 }
             },
         )
@@ -727,7 +747,7 @@ class ExcalidrawFileEditor(
                         }
                     }
                     try { completed.get(30, TimeUnit.SECONDS) } catch (error: Exception) { failure.set(error) }
-                }, "Saving Excalidraw Drawing", false, project,
+                }, ExcalidrawMessages.message("progress.saving"), false, project,
             )
         } finally {
             saveModality = null
@@ -736,17 +756,23 @@ class ExcalidrawFileEditor(
     }
 
     private fun confirmDiscard(failure: Throwable): Boolean {
-        val message = failure.cause?.message ?: "The drawing could not be saved before closing."
+        val message = failure.cause?.message ?: ExcalidrawMessages.message("error.saveBeforeClose")
+        val discardQuestion = ExcalidrawMessages.message("error.closeAndDiscard")
         return Messages.showYesNoDialog(
-            project, "$message\n\nClose and discard unsaved changes?", "Unable to Save Drawing",
-            "Discard Changes", "Keep Editing", Messages.getWarningIcon(),
+            project,
+            "$message\n\n$discardQuestion",
+            ExcalidrawMessages.message("error.saveTitle"),
+            ExcalidrawMessages.message("error.discardChanges"),
+            ExcalidrawMessages.message("error.keepEditing"),
+            Messages.getWarningIcon(),
         ) == Messages.YES
     }
 
     private fun loadFrontend() {
         if (!ExcalidrawResourceRequestHandler.isFrontendBundled()) {
             browser.loadHTML(
-                "<html><body><h3>Excalidraw frontend was not bundled.</h3><p>Run ./gradlew buildFrontend and restart runIde.</p></body></html>",
+                "<html><body><h3>${ExcalidrawMessages.message("frontend.missingTitle")}</h3>" +
+                    "<p>${ExcalidrawMessages.message("frontend.missingMessage")}</p></body></html>",
             )
             return
         }
@@ -778,9 +804,15 @@ class ExcalidrawFileEditor(
     private fun pushDocumentToFrontend() {
         if (disposed || !isTrustedFrontend()) return
         val text = document?.text ?: binaryDocument!!.encoded()
-        val preferredTheme = ExcalidrawThemeSettings.getInstance().preferredTheme
+        val preferredTheme = pluginSettings.preferredTheme
+        val locale = pluginSettings.language.code
         executeJavaScript(
-            "window.excalidrawPlugin?.loadFile(${text.toJavaScriptStringLiteral()}, ${preferredTheme.toJavaScriptStringLiteral()}, $documentRevision, ${format.bridgeName.toJavaScriptStringLiteral()});",
+            "window.excalidrawPlugin?.loadFile(" +
+                "${text.toJavaScriptStringLiteral()}, " +
+                "${preferredTheme.toJavaScriptStringLiteral()}, " +
+                "$documentRevision, " +
+                "${format.bridgeName.toJavaScriptStringLiteral()}, " +
+                "${locale.toJavaScriptStringLiteral()});",
         )
     }
 
@@ -792,7 +824,7 @@ class ExcalidrawFileEditor(
     private fun queueFrontendScene(update: PendingSceneUpdate, saveImmediately: Boolean) {
         if (disposed || !isTrustedFrontend()) return
         if (update.revision != documentRevision) {
-            if (saveImmediately) reportSaveError("The drawing changed outside this editor. Retry saving the reloaded drawing.")
+            if (saveImmediately) reportSaveError(ExcalidrawMessages.message("error.changedOutsideEditor"))
             return
         }
 
@@ -882,7 +914,7 @@ class ExcalidrawFileEditor(
                 }
             })
         } catch (error: Exception) {
-            reportSaveError(error.message ?: "Unable to update the drawing.")
+            reportSaveError(error.message ?: ExcalidrawMessages.message("error.updateDocument"))
             return
         }
 
@@ -903,7 +935,9 @@ class ExcalidrawFileEditor(
             try {
                 if (document != null) {
                     FileDocumentManager.getInstance().saveDocument(document)
-                    if (FileDocumentManager.getInstance().isDocumentUnsaved(document)) throw IOException("The IDE could not save this file.")
+                    if (FileDocumentManager.getInstance().isDocumentUnsaved(document)) {
+                        throw IOException(ExcalidrawMessages.message("error.ideSave"))
+                    }
                 } else {
                     WriteCommandAction.runWriteCommandAction(project, Runnable {
                         applyingFrontendScene = true
@@ -917,7 +951,7 @@ class ExcalidrawFileEditor(
                 saveFailure = null
                 executeJavaScript("window.excalidrawPlugin?.saveError('');")
             } catch (error: Exception) {
-                reportSaveError(error.message ?: "Unable to save the drawing.")
+                reportSaveError(error.message ?: ExcalidrawMessages.message("error.saveFailed"))
             }
             propertyChangeSupport.firePropertyChange(FileEditor.getPropModified(), null, isModified)
         }
@@ -1141,8 +1175,8 @@ class ExcalidrawFileEditor(
         private val importedLibraryReturnUrls = mutableSetOf<String>()
 
         init {
-            title = "Browse Excalidraw Libraries"
-            setCancelButtonText("Close")
+            title = ExcalidrawMessages.message("library.title")
+            setCancelButtonText(ExcalidrawMessages.message("library.close"))
 
             downloadLibraryQuery.addHandler { url ->
                 requestLibraryDownload(url)
@@ -1169,7 +1203,7 @@ class ExcalidrawFileEditor(
 
                         if (!ExcalidrawResourceRequestHandler.isTrustedLibraryReturnUrl(url)) {
                             invokeInDialog {
-                                showBlockedMessage("Blocked navigation outside the Excalidraw library browser.")
+                                showBlockedMessage(ExcalidrawMessages.message("library.blockedNavigation"))
                             }
                             return true
                         }
@@ -1213,7 +1247,7 @@ class ExcalidrawFileEditor(
                         if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(downloadItem.url)) {
                             blockedDownloadIds.add(downloadItem.id)
                             invokeInDialog {
-                                showBlockedMessage("Blocked a download outside the Excalidraw library catalog.")
+                                showBlockedMessage(ExcalidrawMessages.message("library.blockedCatalogDownload"))
                             }
                             return false
                         }
@@ -1225,7 +1259,7 @@ class ExcalidrawFileEditor(
                         if (!fileName.endsWith(".excalidrawlib", ignoreCase = true)) {
                             blockedDownloadIds.add(downloadItem.id)
                             invokeInDialog {
-                                showBlockedMessage("Blocked a non-library download.")
+                                showBlockedMessage(ExcalidrawMessages.message("library.blockedDownload"))
                             }
                             return false
                         }
@@ -1246,7 +1280,10 @@ class ExcalidrawFileEditor(
 
                         if (downloadItem.isComplete) {
                             invokeInDialog {
-                                statusLabel.text = "Downloaded ${downloadItem.suggestedFileName}."
+                                statusLabel.text = ExcalidrawMessages.message(
+                                    "library.downloaded",
+                                    downloadItem.suggestedFileName,
+                                )
                             }
                         }
                     }
@@ -1346,7 +1383,7 @@ class ExcalidrawFileEditor(
                     window.__excalidrawJetBrainsAddedLibraries.add(normalizedUrl);
                     document.querySelectorAll("a.install-library").forEach(function(link) {
                       if (normalizeUrl(link.href) === normalizedUrl) {
-                        link.textContent = "Added to Excalidraw";
+                        link.textContent = ${ExcalidrawMessages.message("library.addedButton").toJavaScriptStringLiteral()};
                         link.style.pointerEvents = "none";
                         link.style.opacity = "0.7";
                         link.setAttribute("aria-disabled", "true");
@@ -1364,11 +1401,11 @@ class ExcalidrawFileEditor(
                       const normalizedUrl = normalizeUrl(nextUrl);
                       if (window.__excalidrawJetBrainsAddedLibraries.has(normalizedUrl) ||
                           window.__excalidrawJetBrainsPendingLibraries.has(normalizedUrl)) {
-                        showMessage("That library is already being added.", "info");
+                        showMessage(${ExcalidrawMessages.message("library.alreadyAdding").toJavaScriptStringLiteral()}, "info");
                         return null;
                       }
                       window.__excalidrawJetBrainsPendingLibraries.add(normalizedUrl);
-                      showMessage("Adding library to Excalidraw...", "info");
+                      showMessage(${ExcalidrawMessages.message("library.adding").toJavaScriptStringLiteral()}, "info");
                       window.location.href = nextUrl;
                       return null;
                     }
@@ -1386,7 +1423,7 @@ class ExcalidrawFileEditor(
                     const href = normalizeUrl(link.href);
                     if (isLibraryDownloadUrl(href)) {
                       event.preventDefault();
-                      showMessage("Choose where to save the library file...", "info");
+                      showMessage(${ExcalidrawMessages.message("library.chooseSave").toJavaScriptStringLiteral()}, "info");
                       ${downloadLibraryQuery.inject("href")}
                       return;
                     }
@@ -1395,14 +1432,14 @@ class ExcalidrawFileEditor(
                       event.preventDefault();
                       if (window.__excalidrawJetBrainsAddedLibraries.has(href) ||
                           window.__excalidrawJetBrainsPendingLibraries.has(href)) {
-                        showMessage("That library is already being added.", "info");
+                        showMessage(${ExcalidrawMessages.message("library.alreadyAdding").toJavaScriptStringLiteral()}, "info");
                         return;
                       }
                       window.__excalidrawJetBrainsPendingLibraries.add(href);
-                      link.textContent = "Adding...";
+                      link.textContent = ${ExcalidrawMessages.message("library.addingButton").toJavaScriptStringLiteral()};
                       link.style.pointerEvents = "none";
                       link.style.opacity = "0.7";
-                      showMessage("Adding library to Excalidraw...", "info");
+                      showMessage(${ExcalidrawMessages.message("library.adding").toJavaScriptStringLiteral()}, "info");
                       window.location.href = href;
                     }
                   }, true);
@@ -1412,11 +1449,12 @@ class ExcalidrawFileEditor(
         }
 
         private fun showLibraryAddedMessage(returnUrl: String) {
-            showSuccessMessage("Library added to Excalidraw.")
+            val message = ExcalidrawMessages.message("library.addedToast")
+            showSuccessMessage(message)
             executeLibraryJavaScript(
                 """
                     window.__excalidrawJetBrainsMarkLibraryAdded?.(${returnUrl.toJavaScriptStringLiteral()});
-                    window.__excalidrawJetBrainsShowMessage?.("Library added to Excalidraw.", "success");
+                    window.__excalidrawJetBrainsShowMessage?.(${message.toJavaScriptStringLiteral()}, "success");
                 """.trimIndent(),
             )
         }
@@ -1430,10 +1468,11 @@ class ExcalidrawFileEditor(
         }
 
         private fun showAlreadyAddedMessage() {
+            val message = ExcalidrawMessages.message("library.alreadyAdded")
             statusLabel.foreground = JBColor.GRAY
-            statusLabel.text = "That library has already been added."
+            statusLabel.text = message
             executeLibraryJavaScript(
-                """window.__excalidrawJetBrainsShowMessage?.("That library has already been added.", "info");""",
+                """window.__excalidrawJetBrainsShowMessage?.(${message.toJavaScriptStringLiteral()}, "info");""",
             )
         }
 
@@ -1455,15 +1494,15 @@ class ExcalidrawFileEditor(
 
         private fun requestLibraryDownload(url: String) {
             if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(url)) {
-                showBlockedMessage("Blocked a non-library download.")
+                showBlockedMessage(ExcalidrawMessages.message("library.blockedDownload"))
                 return
             }
 
             invokeInDialog downloadDialog@{
                 val fileName = sanitizeDownloadFileName(fileNameFromUrl(url))
                 val descriptor = FileSaverDescriptor(
-                    "Save Excalidraw Library",
-                    "Choose where to save the Excalidraw library file.",
+                    ExcalidrawMessages.message("library.saveTitle"),
+                    ExcalidrawMessages.message("library.saveDescription"),
                     "excalidrawlib",
                 )
                 val target = FileChooserFactory.getInstance()
@@ -1471,21 +1510,23 @@ class ExcalidrawFileEditor(
                     .save(defaultDownloadDirectory(), fileName)
 
                 if (target == null) {
-                    showInfoMessage("Download canceled.")
+                    showInfoMessage(ExcalidrawMessages.message("library.downloadCanceled"))
                     return@downloadDialog
                 }
 
-                showInfoMessage("Downloading $fileName...")
+                showInfoMessage(ExcalidrawMessages.message("library.downloading", fileName))
                 ApplicationManager.getApplication().executeOnPooledThread {
                     try {
                         downloadLibraryFile(url, target.file.toPath())
                         invokeInDialog {
-                            showSuccessMessage("Downloaded ${target.file.name}.")
+                            showSuccessMessage(
+                                ExcalidrawMessages.message("library.downloaded", target.file.name),
+                            )
                         }
                     } catch (error: Throwable) {
                         thisLogger().warn("Failed to download Excalidraw library", error)
                         invokeInDialog {
-                            showBlockedMessage("Could not download the library file.")
+                            showBlockedMessage(ExcalidrawMessages.message("library.downloadFailed"))
                         }
                     }
                 }
@@ -1528,7 +1569,7 @@ class ExcalidrawFileEditor(
 
                             total += read
                             if (total > MAX_LIBRARY_DOWNLOAD_BYTES) {
-                                throw IOException("Excalidraw library download is too large")
+                                throw IOException(ExcalidrawMessages.message("library.downloadTooLarge"))
                             }
 
                             output.write(buffer, 0, read)
@@ -1559,7 +1600,7 @@ class ExcalidrawFileEditor(
 
             repeat(MAX_LIBRARY_REDIRECTS + 1) { redirectCount ->
                 if (!ExcalidrawResourceRequestHandler.isAllowedLibraryDownloadUrl(uri.toString())) {
-                    throw IOException("Blocked untrusted library download URL")
+                    throw IOException(ExcalidrawMessages.message("library.untrustedDownloadUrl"))
                 }
 
                 val request = HttpRequest.newBuilder(uri)
@@ -1571,11 +1612,11 @@ class ExcalidrawFileEditor(
                 if (response.statusCode() in REDIRECT_STATUS_CODES) {
                     response.body().close()
                     if (redirectCount == MAX_LIBRARY_REDIRECTS) {
-                        throw IOException("Too many library download redirects")
+                        throw IOException(ExcalidrawMessages.message("library.tooManyRedirects"))
                     }
 
                     val location = response.headers().firstValue("Location").orElseThrow {
-                        IOException("Library download redirect has no destination")
+                        IOException(ExcalidrawMessages.message("library.redirectWithoutLocation"))
                     }
                     uri = uri.resolve(location)
                     return@repeat
@@ -1583,13 +1624,18 @@ class ExcalidrawFileEditor(
 
                 if (response.statusCode() !in 200..299) {
                     response.body().close()
-                    throw IOException("Unexpected library download response: ${response.statusCode()}")
+                    throw IOException(
+                        ExcalidrawMessages.message(
+                            "library.unexpectedResponse",
+                            response.statusCode(),
+                        ),
+                    )
                 }
 
                 return response
             }
 
-            throw IOException("Too many library download redirects")
+            throw IOException(ExcalidrawMessages.message("library.tooManyRedirects"))
         }
 
         private fun executeLibraryJavaScript(script: String) {

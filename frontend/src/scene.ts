@@ -1,4 +1,5 @@
 import { restore } from "@excalidraw/excalidraw";
+import { I18nError } from "./i18n";
 
 export type Theme = "light" | "dark";
 
@@ -30,19 +31,19 @@ export function parseScene(contents: string, preferredTheme: Theme): Scene {
 
   const parsed = JSON.parse(contents) as Scene;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("The file must contain an Excalidraw JSON object.");
+    throw new I18nError("scene.invalidRoot");
   }
   if (parsed.type !== undefined && parsed.type !== "excalidraw") {
-    throw new Error("The file is not an Excalidraw drawing.");
+    throw new I18nError("scene.notExcalidraw");
   }
   if (!Array.isArray(parsed.elements)) {
-    throw new Error("The drawing does not contain a valid elements array.");
+    throw new I18nError("scene.invalidElements");
   }
   if (parsed.appState !== undefined && !isRecord(parsed.appState)) {
-    throw new Error("The drawing contains an invalid appState object.");
+    throw new I18nError("scene.invalidAppState");
   }
   if (parsed.files !== undefined && !isRecord(parsed.files)) {
-    throw new Error("The drawing contains an invalid files object.");
+    throw new I18nError("scene.invalidFiles");
   }
 
   const appState = sanitizeAppState(parsed.appState ?? {});

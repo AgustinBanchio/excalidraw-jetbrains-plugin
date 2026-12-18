@@ -1,5 +1,6 @@
 package com.agustinbanchio.excalidraw.editor
 
+import com.agustinbanchio.excalidraw.i18n.ExcalidrawMessages
 import java.io.IOException
 import java.util.Base64
 
@@ -13,7 +14,7 @@ internal class BinaryImageDocument(initial: ByteArray) {
     fun update(encoded: String) {
         val bytes = Base64.getDecoder().decode(encoded)
         require(bytes.size >= PNG_SIGNATURE.size && bytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)) {
-            "The editor did not produce a valid PNG. The original file has not been overwritten."
+            ExcalidrawMessages.message("error.invalidPng")
         }
         current = bytes
     }
@@ -26,7 +27,7 @@ internal class BinaryImageDocument(initial: ByteArray) {
     fun save(diskContents: () -> ByteArray, write: (ByteArray) -> Unit) {
         if (!isModified) return
         if (!diskContents().contentEquals(saved)) {
-            throw IOException("The PNG changed on disk. Reopen it to load the external changes before saving.")
+            throw IOException(ExcalidrawMessages.message("error.pngChangedOnDisk"))
         }
         write(current)
         saved = current.copyOf()

@@ -1,4 +1,5 @@
 import { exportToBlob, exportToSvg, loadFromBlob } from "@excalidraw/excalidraw";
+import { I18nError } from "./i18n";
 import { parseScene, type Scene, type Theme } from "./scene";
 
 export type DrawingFormat = "json" | "svg" | "png";
@@ -27,7 +28,7 @@ export async function decodeDrawing(contents: string, format: DrawingFormat, the
     }), null, null);
     return parseScene(JSON.stringify(scene), theme);
   } catch {
-    throw new Error("This image does not contain readable Excalidraw scene data. Use an image saved with ‘Embed scene’ enabled.");
+    throw new I18nError("fileCodec.unreadableImage");
   }
 }
 
