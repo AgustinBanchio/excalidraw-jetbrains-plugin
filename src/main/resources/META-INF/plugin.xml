@@ -54,7 +54,6 @@
             <li>Make zooming smoother on drawings with many shapes.</li>
             <li>Keep the editor at the display's refresh rate after switching tabs.</li>
             <li>Make trackpad panning smoother on high refresh rate displays on macOS.</li>
-            <li>Thanks again to <a href="https://github.com/revenant20">revenant20</a> for reporting and fixing most of these!</li>
         </ul>
     ]]></change-notes>
 
