@@ -22,6 +22,7 @@
             <li>Update the rendered image and its editable scene together when saving SVG/PNG drawings.</li>
             <li>Create new Excalidraw drawings and scratch files directly from the IDE.</li>
             <li>Use the familiar Excalidraw drawing tools without leaving the IDE.</li>
+            <li>Link project files by dragging them from the Project view onto a drawing.</li>
             <li>Load drawings created by Excalidraw and other compatible editors.</li>
             <li>Automatically sync canvas changes into the IDE document.</li>
             <li>Save through the IDE using Save, Save All, and normal IDE save behaviour.</li>
@@ -44,14 +45,9 @@
     ]]></description>
 
     <change-notes><![CDATA[
-        <h3>0.2.21 - 2026-12-18</h3>
+        <h3>0.2.22</h3>
         <ul>
-            <li>The canvas now uses the IDE's language.</li>
-            <li>Adding a library now closes the library browser and shows it on the canvas.</li>
-            <li>Links to other sites in the library browser now open in your browser.</li>
-            <li>Rename the New menu entries for images to Excalidraw SVG and Excalidraw PNG.</li>
-            <li>Fix large drawings going blank after zooming on macOS.</li>
-            <li>Make panning and zooming smoother on large drawings and high refresh rate displays.</li>
+            <li>Drag files from the Project view onto a drawing to link them. Ctrl+click (Cmd+click on macOS) a link to open the file, and links follow IDE renames and moves.</li>
         </ul>
     ]]></change-notes>
 

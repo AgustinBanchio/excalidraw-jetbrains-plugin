@@ -18,6 +18,7 @@ Platform Gradle Plugin 2.x. It is not a fork of an older Excalidraw plugin.
 - Create Excalidraw drawings from the IDE's New menu.
 - Create initialized Excalidraw scratch files.
 - Use the familiar Excalidraw canvas and drawing tools.
+- Link project files by dragging them from the Project view onto a drawing.
 - Load drawings created by Excalidraw and other compatible editors.
 - Sync canvas changes into the IDE document automatically.
 - Save through `Ctrl+S` / `Cmd+S`, Save All, or normal IDE autosave.
