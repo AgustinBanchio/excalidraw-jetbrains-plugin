@@ -108,9 +108,10 @@ export function insertFiles(api: Editor, paths: string[], clientX: number, clien
 
 export function handleFileClick(api: Editor) {
   return api.onPointerUp((tool, pointer, event) => {
-    if (tool.type !== "selection" || event.button !== 0 || event.shiftKey || event.altKey ||
-        event.ctrlKey || event.metaKey || pointer.drag.hasOccurred || pointer.resize.isResizing ||
-        pointer.boxSelection.hasOccurred) return;
+    // Excalidraw records the platform shortcut (Cmd on macOS, Ctrl elsewhere) on pointer down.
+    if (!pointer.withCmdOrCtrl || event.ctrlKey === event.metaKey || event.shiftKey || event.altKey ||
+        tool.type !== "selection" || event.button !== 0 || pointer.drag.hasOccurred ||
+        pointer.resize.isResizing || pointer.boxSelection.hasOccurred) return;
     const hit = pointer.hit.element;
     if (!hit) return;
     const text = hit.type === "text" ? hit : labelOf(hit, api.getSceneElements());

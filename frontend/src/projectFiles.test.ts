@@ -60,22 +60,34 @@ describe("project file links", () => {
     }
   });
 
-  it("opens the caption on a plain click only, without turning a drag into navigation", () => {
+  it.each(["ctrlKey", "metaKey"])("opens the caption only on a %s click", modifier => {
     const api = editor([box, label]);
     const openProjectFile = vi.fn();
     vi.stubGlobal("window", { intellijExcalidraw: { openProjectFile } });
     handleFileClick(api as unknown as Editor);
     const up = api.onPointerUp.mock.calls[0][0];
     const pointer = {
-      hit: { element: box }, origin: { x: 30, y: 40 }, drag: {}, resize: {}, boxSelection: {}
+      withCmdOrCtrl: true, hit: { element: box }, origin: { x: 30, y: 40 },
+      drag: {}, resize: {}, boxSelection: {}
     };
-    const event = { button: 0, clientX: 80, clientY: 80 };
+    const plain = { button: 0, clientX: 80, clientY: 80, metaKey: false, ctrlKey: false };
+    const event = { ...plain, [modifier]: true };
     const tool = { type: "selection" };
-    up(tool, pointer, event);
+    up(tool, { ...pointer, withCmdOrCtrl: false }, plain);
+    up(tool, { ...pointer, withCmdOrCtrl: false }, event);
+    up(tool, pointer, plain);
+    up({ type: "rectangle" }, pointer, event);
+    up(tool, pointer, { ...event, ctrlKey: true, metaKey: true });
     up(tool, { ...pointer, drag: { hasOccurred: true } }, event);
+    up(tool, { ...pointer, resize: { isResizing: true } }, event);
+    up(tool, { ...pointer, boxSelection: { hasOccurred: true } }, event);
     up(tool, pointer, { ...event, shiftKey: true });
+    up(tool, pointer, { ...event, altKey: true });
+    up(tool, pointer, { ...event, button: 2 });
     up(tool, pointer, { ...event, clientY: 10 });
     up(tool, { ...pointer, origin: { x: 5, y: 5 } }, event);
+    expect(openProjectFile).not.toHaveBeenCalled();
+    up(tool, pointer, event);
     expect(openProjectFile).toHaveBeenCalledExactlyOnceWith("docs/intro.md");
   });
 

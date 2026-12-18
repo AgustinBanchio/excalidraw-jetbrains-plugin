@@ -112,4 +112,41 @@ export async function testElementLinks(page, drawing) {
   assert.ok(reverted.every(element => !element.link));
   assert.ok(!reverted.find(element => element.id === "source-47").boundElements?.length);
   console.log("One undo removes the dropped project file and its binding.");
+
+  await page.evaluate(() => {
+    window.testBridge.projects = [];
+    window.excalidrawPlugin.dropFiles(["code/A.kt"], 350, 340);
+    window.excalidrawPlugin.dropFiles(["docs/notes.md"], 600, 350);
+  });
+  const labels = (await snapshot()).filter(element => element.link?.startsWith("project:/"));
+  assert.equal(labels.length, 2);
+  const opened = () => page.evaluate(() => window.testBridge.projects);
+  const expected = [];
+  for (const label of labels) {
+    const x = label.x + label.width / 2;
+    const y = label.y + label.height / 2;
+    await page.mouse.click(x, y);
+    assert.deepEqual(await opened(), expected, "A plain click must leave the drawing active");
+    await page.mouse.dblclick(x, y);
+    const input = page.locator(".excalidraw-textEditorContainer textarea");
+    await input.waitFor({ timeout: 3000 });
+    assert.equal(await input.inputValue(), label.originalText);
+    await page.keyboard.press("Escape");
+    await input.waitFor({ state: "detached", timeout: 3000 });
+    assert.deepEqual(await opened(), expected, "Editing a label must not open its file");
+
+    await page.keyboard.down("ControlOrMeta");
+    await page.mouse.click(x, y);
+    await page.keyboard.up("ControlOrMeta");
+    expected.push(label.link.slice("project:/".length));
+    assert.deepEqual(await opened(), expected);
+  }
+  // View mode handles a click on the link itself, without a modifier.
+  const standalone = labels.find(element => !element.containerId);
+  await page.mouse.click(550, 500);
+  await page.keyboard.press("Alt+r");
+  await page.mouse.click(standalone.x + standalone.width / 2, standalone.y + standalone.height / 2);
+  assert.deepEqual(await opened(), [...expected, "docs/notes.md"]);
+  await page.keyboard.press("Alt+r");
+  console.log("Plain clicks allow label editing. Ctrl/Cmd+click opens a project file once.");
 }
