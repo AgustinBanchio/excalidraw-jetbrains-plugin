@@ -1,0 +1,13 @@
+<idea-plugin>
+    <id>example.excalidraw.drafts</id>
+    <name>Excalidraw Attachment Sample</name>
+    <vendor>Excalidraw Editor Sample</vendor>
+    <version>1.0</version>
+    <idea-version since-build="253.29346"/>
+    <description>Local, in-memory draft picker for trying the selection attachment API.</description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.agustinbanchio.excalidraw</depends>
+    <extensions defaultExtensionNs="com.agustinbanchio.excalidraw">
+        <selectionAttachmentProvider implementation="example.drafts.DraftProvider"/>
+    </extensions>
+</idea-plugin>

@@ -8,6 +8,7 @@ import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.compile.JavaCompile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 abstract class VerifySyncedDirectories : DefaultTask() {
     @get:InputDirectory
@@ -80,6 +81,10 @@ kotlin {
     }
     compilerOptions {
         jvmTarget = JvmTarget.JVM_21
+        // Platform 253 ships Kotlin 2.2. Keep the public extension API readable
+        // by its compiler and avoid newer suspend-function runtime helpers.
+        languageVersion.set(KotlinVersion.KOTLIN_2_2)
+        apiVersion.set(KotlinVersion.KOTLIN_2_2)
     }
 }
 
@@ -206,4 +211,20 @@ tasks {
     check {
         dependsOn("testFrontend", "checkThirdPartyNotices", "verifyBundledFrontendFonts", "verifyFrontendResources")
     }
+}
+
+// Compile the example against the public API without bundling it in the editor.
+kotlin.sourceSets.test { kotlin.srcDir("samples/selection-attachments/src") }
+
+val attachmentSampleJar = tasks.register<Jar>("attachmentSampleJar") {
+    archiveFileName.set("attachment-sample.jar")
+    from(sourceSets.test.get().output.classesDirs) { include("example/drafts/**") }
+    from("samples/selection-attachments/plugin.xml") { into("META-INF") }
+}
+
+tasks.register<Zip>("buildAttachmentSample") {
+    group = "distribution"
+    archiveFileName.set("attachment-sample.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("samples"))
+    from(attachmentSampleJar) { into("attachment-sample/lib") }
 }

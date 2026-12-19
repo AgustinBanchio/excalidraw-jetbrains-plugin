@@ -12,8 +12,10 @@ import com.intellij.ide.dnd.TransferableWrapper
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.event.DocumentEvent
@@ -56,6 +58,11 @@ import com.intellij.ui.jcef.JBCefBrowserBase
 import com.intellij.ui.jcef.JBCefJSQuery
 import com.intellij.util.Alarm
 import com.jetbrains.cef.JCefAppConfig
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.callback.CefBeforeDownloadCallback
@@ -150,6 +157,10 @@ class ExcalidrawFileEditor(
     private val sceneDirtyQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val themeChangedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val browseLibraryQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val selectionQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+    private val selectionTransfer = SelectionTransfer()
+    private var attachmentJob: Job? = null
+    private var pendingPng: Pair<String, CompletableDeferred<String>>? = null
     private val projectLinkQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val openExternalLinkQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val scrollAppliedQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
@@ -254,6 +265,9 @@ class ExcalidrawFileEditor(
         Disposer.dispose(sceneDirtyQuery)
         Disposer.dispose(themeChangedQuery)
         Disposer.dispose(browseLibraryQuery)
+        attachmentJob?.cancel()
+        selectionTransfer.clear()
+        Disposer.dispose(selectionQuery)
         Disposer.dispose(projectLinkQuery)
         Disposer.dispose(openExternalLinkQuery)
         Disposer.dispose(scrollAppliedQuery)
@@ -711,6 +725,12 @@ class ExcalidrawFileEditor(
             null
         }
 
+        selectionQuery.addHandler { packet ->
+            if (!isTrustedFrontend()) return@addHandler null
+            runOnEdt { receiveSelection(packet) }
+            null
+        }
+
         projectLinkQuery.addHandler { path ->
             if (isTrustedFrontend()) ApplicationManager.getApplication().invokeLater {
                 if (!disposed && !project.isDisposed && isTrustedFrontend()) openProjectFile(path)
@@ -965,6 +985,7 @@ class ExcalidrawFileEditor(
               sceneDirty: function(payload) { ${sceneDirtyQuery.inject("payload")} },
               themeChanged: function(payload) { ${themeChangedQuery.inject("payload")} },
               browseLibrary: function(payload) { ${browseLibraryQuery.inject("payload")} },
+              attachSelection: ${if (SelectionAttachments.available()) "function(payload) { ${selectionQuery.inject("payload")} }" else "undefined"},
               openProjectFile: function(payload) { ${projectLinkQuery.inject("payload")} },
               openExternalLink: function(payload) { ${openExternalLinkQuery.inject("payload")} },
               scrollApplied: function(payload) { ${scrollAppliedQuery.inject("payload")} }
@@ -976,6 +997,8 @@ class ExcalidrawFileEditor(
 
     private fun pushDocumentToFrontend() {
         if (disposed || !isTrustedFrontend()) return
+        attachmentJob?.cancel()
+        selectionTransfer.clear()
         appliedSceneId = documentRevision.toString()
         val text = document?.text ?: binaryDocument!!.encoded()
         val preferredTheme = ExcalidrawThemeSettings.getInstance().preferredTheme
@@ -1021,6 +1044,52 @@ class ExcalidrawFileEditor(
     private fun cancelPendingFrontendScene() {
         sceneUpdateAlarm.cancelAllRequests()
         pendingSceneUpdate = null
+    }
+
+    private fun receiveSelection(packet: String) {
+        if (disposed || project.isDisposed || !isTrustedFrontend()) return
+        val pending = pendingPng
+        if (packet.startsWith("failed:")) {
+            if (pending != null && packet == "failed:${pending.first}") pending.second.complete("")
+            return
+        }
+        if (packet.startsWith("png:")) {
+            if (pending == null) return
+            val body = packet.removePrefix("png:")
+            if (body.substringAfter('\n').substringBefore('\n') != pending.first) return
+            selectionTransfer.accept(body, documentRevision)?.let { pending.second.complete(it) }
+            return
+        }
+        if (attachmentJob?.isActive == true) return
+        val revision = documentRevision
+        val encoded = selectionTransfer.accept(packet, revision) ?: return
+        val id = packet.substringAfter('\n').substringBefore('\n')
+        if (id.toLongOrNull() == null) return
+        fun valid() = !disposed && !project.isDisposed && revision == documentRevision && isTrustedFrontend()
+        executeJavaScript("window.excalidrawPlugin?.acknowledgeSelection(${id.toJavaScriptStringLiteral()});")
+        // Called only if the selected recipient requests a raster, after the chooser closes.
+        suspend fun render(): String {
+            val result = CompletableDeferred<String>()
+            withContext(Dispatchers.EDT) {
+                check(valid() && pendingPng == null)
+                pendingPng = id to result
+                executeJavaScript("window.excalidrawPlugin?.renderSelection(${id.toJavaScriptStringLiteral()});")
+            }
+            return withTimeoutOrNull(20_000) { result.await() } ?: error("Selection export timed out")
+        }
+        val job = project.service<SelectionAttachments>().show(encoded, ::render, ::valid) { message ->
+            executeJavaScript("window.excalidrawPlugin?.attachmentMessage(${message.toJavaScriptStringLiteral()});")
+        }
+        attachmentJob = job
+        job.invokeOnCompletion {
+            runOnEdt {
+                if (attachmentJob !== job) return@runOnEdt
+                attachmentJob = null
+                pendingPng = null
+                selectionTransfer.clear()
+                if (valid()) executeJavaScript("window.excalidrawPlugin?.releaseSelection(${id.toJavaScriptStringLiteral()});")
+            }
+        }
     }
 
     private fun beginSceneTransfer(payload: String) {
