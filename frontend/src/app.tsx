@@ -14,6 +14,7 @@ import {
   type NativeMagnificationGesture,
   type NativeMagnificationUpdate
 } from "./nativeMagnification";
+import { SelectionAttachments } from "./selectionAttachment";
 import { withPanRaster } from "./panRaster";
 import { acknowledgePan, nativePanUpdate, nativeWheelZoomUpdate } from "./nativeScroll";
 import { fillMissingKeyCode } from "./keyCode";
@@ -35,6 +36,7 @@ import type { ProjectMove } from "./projectPath";
 import "./styles.css";
 
 type Bridge = {
+  attachSelection?: (packet: string) => void;
   nativeMagnificationEnabled: boolean;
   ready: (payload: string) => void;
   beginSceneTransfer: (payload: string) => void;
@@ -59,6 +61,11 @@ declare global {
   interface Window {
     intellijExcalidraw?: Bridge;
     excalidrawPlugin?: {
+      selectionMenu: (type: string, items: unknown[]) => unknown[];
+      renderSelection: (id: string) => void;
+      acknowledgeSelection: (id: string) => void;
+      releaseSelection: (id: string) => void;
+      attachmentMessage: (message: string) => void;
       loadFile: (contents: string, preferredTheme: Theme, revision: number, format?: DrawingFormat) => Promise<void>;
       flushAndSave: (requestId?: string, resend?: boolean) => Promise<void>;
       saveError: (message: string) => void;
@@ -402,7 +409,16 @@ function App() {
   useHandleLibrary({ excalidrawAPI: excalidrawApi });
 
   React.useEffect(() => {
+    const attachmentMessage = (message: string) => api.current?.setToast({ message });
+    const attachments = new SelectionAttachments(
+      () => loadingScene.current ? undefined : documentState.current.currentUpdate()?.revision, attachmentMessage
+    );
     window.excalidrawPlugin = {
+      attachmentMessage,
+      selectionMenu: (type, items) => attachments.menu(type, items, window.intellijExcalidraw?.attachSelection),
+      renderSelection: id => void attachments.render(id, window.intellijExcalidraw?.attachSelection),
+      acknowledgeSelection: id => attachments.acknowledge(id),
+      releaseSelection: id => attachments.release(id),
       moveProjectLinks(moves) {
         if (loadingScene.current || !api.current || !documentState.current.currentUpdate()) {
           pendingMoves.current.push(...moves);
@@ -419,6 +435,7 @@ function App() {
         api.current?.setToast({ message: "File unavailable in this project." });
       },
       async loadFile(contents: string, preferredTheme: Theme, revision: number, format: DrawingFormat = "json") {
+        attachments.release();
         finishNativeMagnification("discard");
         const generation = ++loadGeneration.current;
         persistenceActivity.current = { pending: 0, failed: false };
@@ -610,6 +627,7 @@ function App() {
       window.removeEventListener("pointerdown", finishMagnificationAtPointer, true);
       window.removeEventListener("wheel", handleWheelZoom, true);
       finishNativeMagnification("discard");
+      attachments.release();
       delete window.excalidrawPlugin;
     };
   }, []);

@@ -161,15 +161,36 @@ function excalidrawRasterCache() {
   };
 }
 
+// Excalidraw 0.18.1 builds its own context menu inside JCEF.
+function selectionAttachments() {
+  return {
+    name: "excalidraw-selection-attachments",
+    transform(code: string, id: string) {
+      if (!/\/@excalidraw\/excalidraw\/dist\/(dev|prod)\/index\.js$/.test(id.replaceAll("\\", "/"))) return null;
+      const menu = /items:\s*this\.getContextMenuItems\(([\w$]+)\)/g;
+      const label = /([\w$]+)\(([\w$]+)\.label\)(?=[\s\S]{0,950}?"context-menu-item__label")/g;
+      if (code.match(menu)?.length !== 1 || code.match(label)?.length !== 1) {
+        throw new Error("Excalidraw context menu changed. Review selection attachments.");
+      }
+      return code.replace(menu, (_, type) =>
+        `items:window.excalidrawPlugin?.selectionMenu?.(${type},this.getContextMenuItems(${type})) ?? this.getContextMenuItems(${type})`
+      ).replace(label, (original, _, action) =>
+        `(${action}.name==="attachSelection"?${action}.label:${original})`
+      );
+    }
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache(), excalidrawRasterCache()],
+  plugins: [react(), excalidrawFontAssets(), excalidrawResizeCache(), excalidrawRasterCache(), selectionAttachments()],
   optimizeDeps: {
     // Keep the native pan scope shared between the app and renderer in dev.
     rolldownOptions: {
       plugins: [
         excalidrawResizeCache(),
         excalidrawRasterCache(),
+        selectionAttachments(),
         {
           name: "shared-pan-raster",
           resolveId(id: string) {

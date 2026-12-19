@@ -55,6 +55,11 @@
     <!-- Force the classloader to include JCEF classes -->
     <depends>com.intellij.modules.jcef</depends>
     <depends>com.intellij.modules.lang</depends>
+    <extensionPoints>
+        <extensionPoint name="selectionAttachmentProvider"
+                        interface="com.agustinbanchio.excalidraw.api.SelectionAttachmentProvider"/>
+    </extensionPoints>
+
     <extensions defaultExtensionNs="com.intellij">
         <internalFileTemplate name="Excalidraw Drawing"/>
 

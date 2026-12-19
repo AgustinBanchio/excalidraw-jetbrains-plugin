@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { testSelectionAttachments } from "./test-selection-attachments.mjs";
 import { testPanRendering } from "./test-pan-rendering.mjs";
 import { testCanvasRecovery } from "./test-canvas-recovery.mjs";
 import { testElementLinks } from "./test-element-links.mjs";
@@ -263,6 +264,7 @@ try {
   }
   await testCanvasRecovery(page, drawing);
   await testPanRendering(page, drawing);
+  await testSelectionAttachments(page, drawing);
   assert.deepEqual(errors, []);
   console.log("Empty and renamed drawings round-trip; ordinary images are rejected; JSON is unchanged; no browser errors.");
 } catch (error) {
